@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blox Fleet Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1014;
+      --card: #181a20;
+      --border: #272a34;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --green: #22c55e;
+      --red: #ef4444;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .card .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .card .value { font-size: 22px; font-weight: 700; margin-top: 6px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    input[type="text"] {
+      flex: 1; min-width: 220px; padding: 9px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+    }
+    .btn {
+      padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); cursor: pointer; font-size: 13px;
+    }
+    .btn.active { background: var(--accent); border-color: var(--accent); }
+    .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .on { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+    .off { background: rgba(239, 68, 68, 0.15); color: var(--red); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Fleet Metrics & Đơn Cày Thuê</h1>
+    <div class="subtitle" id="lastRefresh">Đang tải dữ liệu...</div>
+
+    <div class="metrics">
+      <div class="card"><div class="label">Online / Total</div><div class="value" id="mOnline">0/0</div></div>
+      <div class="card"><div class="label">Avg Level</div><div class="value" id="mAvgLv">0</div></div>
+      <div class="card"><div class="label">Max Level</div><div class="value" id="mMaxLv">0</div></div>
+      <div class="card"><div class="label">Total Beli</div><div class="value" id="mBeli">0</div></div>
+      <div class="card"><div class="label">Total Fragments</div><div class="value" id="mFrag">0</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="Tìm theo UserId, tên acc hoặc note..." />
+      <button class="btn active" data-filter="all">All</button>
+      <button class="btn" data-filter="on">On</button>
+      <button class="btn" data-filter="off">Off</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Account</th>
+            <th>Status</th>
+            <th>Level</th>
+            <th>Beli</th>
+            <th>Fragments</th>
+            <th>Bounty</th>
+            <th>Note / Đơn</th>
+            <th>Last Seen</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // THAY BẰNG FIREBASE DATABASE URL CỦA BẠN
+    const FIREBASE_URL = "https://ten-project-cua-ban-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const OFFLINE_TIMEOUT_SEC = 180; // Quá 3 phút không cập nhật -> coi như Offline
+
+    let accounts = [];
+    let currentFilter = "all";
+
+    const fmtNum = (n) => Number(n || 0).toLocaleString("en-US");
+    const fmtAgo = (ts) => {
+      if (!ts) return "-";
+      const diff = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+      if (diff < 60) return `${diff}s trước`;
+      if (diff < 3600) return `${Math.floor(diff / 60)}p trước`;
+      return `${Math.floor(diff / 3600)}h trước`;
+    };
+
+    function render() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const now = Math.floor(Date.now() / 1000);
+
+      let onlineCount = 0, totalLv = 0, maxLv = 0, totalBeli = 0, totalFrag = 0;
+
+      const enriched = accounts.map(acc => {
+        const isOnline = acc.lastSeen && (now - acc.lastSeen) <= OFFLINE_TIMEOUT_SEC;
+        if (isOnline) onlineCount++;
+        const lv = Number(acc.level || 0);
+        totalLv += lv;
+        if (lv > maxLv) maxLv = lv;
+        totalBeli += Number(acc.beli || 0);
+        totalFrag += Number(acc.fragments || 0);
+        return { ...acc, isOnline };
+      });
+
+      document.getElementById("mOnline").textContent = `${onlineCount}/${accounts.length}`;
+      document.getElementById("mAvgLv").textContent = accounts.length ? Math.round(totalLv / accounts.length) : 0;
+      document.getElementById("mMaxLv").textContent = maxLv;
+      document.getElementById("mBeli").textContent = fmtNum(totalBeli);
+      document.getElementById("mFrag").textContent = fmtNum(totalFrag);
+
+      const filtered = enriched.filter(a => {
+        if (currentFilter === "on" && !a.isOnline) return false;
+        if (currentFilter === "off" && a.isOnline) return false;
+        if (!q) return true;
+        return String(a.userId || "").includes(q) ||
+               String(a.username || "").toLowerCase().includes(q) ||
+               String(a.note || "").toLowerCase().includes(q);
+      });
+
+      const tbody = document.getElementById("tbody");
+      tbody.innerHTML = filtered.map(a => `
+        <tr>
+          <td><strong>${a.username || "?"}</strong><br><span style="color:#9ca3af;font-size:11px">ID: ${a.userId}</span></td>
+          <td><span class="badge ${a.isOnline ? "on" : "off"}">${a.isOnline ? "Online" : "Offline"}</span></td>
+          <td>${a.level || 0}</td>
+          <td>${fmtNum(a.beli)}</td>
+          <td>${fmtNum(a.fragments)}</td>
+          <td>${fmtNum(a.bounty)}</td>
+          <td>${a.note || "-"}</td>
+          <td>${fmtAgo(a.lastSeen)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function fetchData() {
+      try {
+        const res = await fetch(`${FIREBASE_URL}/accounts.json`);
+        const data = await res.json();
+        accounts = data ? Object.values(data) : [];
+        document.getElementById("lastRefresh").textContent =
+          `Cập nhật lúc: ${new Date().toLocaleTimeString("vi-VN")} (tự làm mới mỗi 15s)`;
+        render();
+      } catch (e) {
+        document.getElementById("lastRefresh").textContent = "Lỗi tải dữ liệu. Kiểm tra lại FIREBASE_URL.";
+      }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.querySelectorAll(".btn[data-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".btn[data-filter]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    fetchData();
+    setInterval(fetchData, 15000);
+  </script>
+</body>
+</html>
