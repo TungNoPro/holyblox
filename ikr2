@@ -17,7 +17,11 @@ end
 
 local startTime = os.time()
 local FIREBASE_URL = "https://blox-status-default-rtdb.asia-southeast1.firebasedatabase.app"
+local DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1572648881718689983/raAOMgRUx9CZnZaA1Z4HkRZIrIznPhlZvlRdqJQqiUWU5aY-TrGDV9GP9gXkO0vgoFRF"
 local SEND_INTERVAL = 60
+local STUCK_THRESHOLD_SEC = 1500 -- 25 phút không tăng stat -> hiện cảnh báo Stuck trên web
+local STUCK_DISCORD_SEC = 1800   -- 30 phút không tăng stat -> gửi cảnh báo về Discord
+local MAX_LEVEL_TARGET = 2600
 
 local EXACT_FRUITS = {
 	["rocket"] = { name = "Rocket", rarity = 0 },
@@ -73,6 +77,50 @@ local EXACT_FRUITS = {
 	["west dragon"] = { name = "Dragon (West)", rarity = 4 }
 }
 
+local RARE_MATERIALS = {
+	["mirror fractal"] = { name = "Mirror Fractal", priority = 100 },
+	["leviathan heart"] = { name = "Leviathan Heart", priority = 95 },
+	["leviathan scale"] = { name = "Leviathan Scale", priority = 90 },
+	["dark fragment"] = { name = "Dark Fragment", priority = 88 },
+	["dragon egg"] = { name = "Dragon Egg", priority = 86 },
+	["dragon scale"] = { name = "Dragon Scale", priority = 84 },
+	["blaze ember"] = { name = "Blaze Ember", priority = 82 },
+	["alucard fragment"] = { name = "Alucard Fragment", priority = 80 },
+	["volcanic magnet"] = { name = "Volcanic Magnet", priority = 78 },
+	["terror eyes"] = { name = "Terror Eyes", priority = 75 },
+	["mutant tooth"] = { name = "Mutant Tooth", priority = 72 },
+	["fool's gold"] = { name = "Fool's Gold", priority = 70 },
+	["fools gold"] = { name = "Fool's Gold", priority = 70 },
+	["shark tooth"] = { name = "Shark Tooth", priority = 68 },
+	["bones"] = { name = "Bones", priority = 65 },
+	["ectoplasm"] = { name = "Ectoplasm", priority = 62 },
+	["conjured cocoa"] = { name = "Conjured Cocoa", priority = 60 },
+	["demonic wisp"] = { name = "Demonic Wisp", priority = 58 },
+	["vampire fang"] = { name = "Vampire Fang", priority = 56 },
+	["mini tusk"] = { name = "Mini Tusk", priority = 54 },
+	["mystic droplet"] = { name = "Mystic Droplet", priority = 52 },
+	["radioactive material"] = { name = "Radioactive Material", priority = 50 },
+	["meteorite"] = { name = "Meteorite", priority = 48 }
+}
+
+local ENCHANT_SCROLLS = {
+	["mythical scroll"] = { name = "Mythical Scroll", rarity = 4 },
+	["legendary scroll"] = { name = "Legendary Scroll", rarity = 3 },
+	["rare scroll"] = { name = "Rare Scroll", rarity = 2 },
+	["common scroll"] = { name = "Common Scroll", rarity = 1 }
+}
+
+local GAMEPASS_NAMES = {
+	["2x mastery"] = "2x Mastery",
+	["2x money"] = "2x Money",
+	["2x boss drops"] = "2x Boss Drops",
+	["fast boats"] = "Fast Boats",
+	["fruit notifier"] = "Fruit Notifier",
+	["dark blade"] = "Dark Blade",
+	["+1 fruit storage"] = "+1 Fruit Storage",
+	["fruit storage"] = "Fruit Storage"
+}
+
 local RACE_ALIAS = {
 	mink = "Rabbit",
 	rabbit = "Rabbit",
@@ -111,7 +159,9 @@ local VALID_INV_TYPES = {
 	["wear"] = true,
 	["accessory"] = true,
 	["sword"] = true,
-	["gun"] = true
+	["gun"] = true,
+	["scroll"] = true,
+	["gamepass"] = true
 }
 
 local function getHttpRequest()
@@ -127,6 +177,16 @@ local cachedAvatarUrl = ""
 local CommF = nil
 local notepadStatusDbg = "not_init"
 
+-- Trạng thái theo dõi Stuck & sự kiện gửi Discord (tránh spam khi mới vào game)
+local lastProgressSig = nil
+local lastProgressTime = os.time()
+local stuckDiscordSent = false
+local baselineReady = false
+local prevMythicalCounts = {}
+local prevMilestones = {}
+local prevMaxLevelAlerted = false
+local latestSnapshot = nil
+
 local function formatNumber(n)
 	local num = math.floor(tonumber(n) or 0)
 	local s = tostring(num)
@@ -135,6 +195,18 @@ local function formatNumber(n)
 		formatted = formatted:sub(2)
 	end
 	return formatted
+end
+
+local function formatCompact(n)
+	local v = tonumber(n) or 0
+	if math.abs(v) >= 1e9 then
+		return string.format("%.2fB", v / 1e9)
+	elseif math.abs(v) >= 1e6 then
+		return string.format("%.2fM", v / 1e6)
+	elseif math.abs(v) >= 1e3 then
+		return string.format("%.1fK", v / 1e3)
+	end
+	return formatNumber(v)
 end
 
 local function getDataValue(statName)
@@ -152,6 +224,28 @@ local function normalizeRace(rawRace)
 	local s = tostring(rawRace or "")
 	if s == "" then return "-" end
 	return RACE_ALIAS[string.lower(s)] or s
+end
+
+-- Nhận diện Sea 1 / 2 / 3 bằng PlaceId + dự phòng tên đảo trong workspace.Map
+local function detectCurrentSea()
+	local pid = game.PlaceId
+	if pid == 2753915549 then return 1 end
+	if pid == 4442272183 then return 2 end
+	if pid == 7449423635 then return 3 end
+
+	local detected = 0
+	pcall(function()
+		local map = workspace:FindFirstChild("Map")
+		if not map then return end
+		if map:FindFirstChild("Castle on the Sea") or map:FindFirstChild("Turtle") or map:FindFirstChild("Hydra Island") or map:FindFirstChild("Port Town") or map:FindFirstChild("Tiki Outpost") then
+			detected = 3
+		elseif map:FindFirstChild("Kingdom of Rose") or map:FindFirstChild("Cafe") or map:FindFirstChild("Green Zone") or map:FindFirstChild("Dark Arena") then
+			detected = 2
+		elseif map:FindFirstChild("Middle Town") or map:FindFirstChild("Jungle") or map:FindFirstChild("Marine Starter") or map:FindFirstChild("Pirate Starter") then
+			detected = 1
+		end
+	end)
+	return detected
 end
 
 local function getCommF()
@@ -250,6 +344,29 @@ local function patchJson(url, bodyTable)
 	return sendRawHttp(url, "PATCH", HttpService:JSONEncode(bodyTable))
 end
 
+local function sendDiscordEmbed(title, description, colorDec, fields)
+	if not httpReq or not DISCORD_WEBHOOK_URL or DISCORD_WEBHOOK_URL == "" then
+		return false
+	end
+	local embed = {
+		title = tostring(title or "TrackStat Alert"),
+		description = tostring(description or ""),
+		color = tonumber(colorDec) or 3447003,
+		fields = fields or {},
+		footer = { text = string.format("TrackStat Blox Fruits • ID: %s", tostring(LocalPlayer.UserId)) },
+		timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ")
+	}
+	if cachedAvatarUrl ~= "" then
+		embed.thumbnail = { url = cachedAvatarUrl }
+	end
+	local body = HttpService:JSONEncode({
+		username = "TrackStat Fleet",
+		embeds = { embed }
+	})
+	local ok = sendRawHttp(DISCORD_WEBHOOK_URL, "POST", body)
+	return ok
+end
+
 local function fetchAccountNoteFromFirebase()
 	local myId = tostring(LocalPlayer.UserId)
 	local url = string.format("%s/accounts/%s/note.json", FIREBASE_URL, myId)
@@ -272,7 +389,6 @@ local function saveAccountNoteToFirebase(noteText)
 	return patchJson(url, { note = tostring(noteText or "") })
 end
 
--- Đọc bảng tộc V3/V4 hiện có trên Firebase (xử lý được cả dạng mảng cũ ["Human"] lẫn object {"Human":true})
 local function fetchExistingRaceSet(nodeUrl)
 	local set = {}
 	local ok, body = sendRawHttp(nodeUrl, "GET", nil)
@@ -297,7 +413,6 @@ local function fetchExistingRaceSet(nodeUrl)
 	return set
 end
 
--- Cập nhật nhánh raceV3 / raceV4 chỉ dùng PATCH lên /accounts/{id}.json (xóa sạch cả dữ liệu dạng mảng cũ, không cần DELETE/PUT)
 local function syncRaceNode(baseUrl, fieldName, currentRace, unlocked)
 	if currentRace == "-" then return end
 	local set = fetchExistingRaceSet(string.format("%s/%s.json", baseUrl, fieldName))
@@ -316,7 +431,7 @@ local function syncRaceNode(baseUrl, fieldName, currentRace, unlocked)
 end
 
 -- =========================================================================
--- NOTEPAD UI RIÊNG CHO TỪNG ACC (Hiện ngay lập tức, tương thích PC & Redfinger)
+-- NOTEPAD UI RIÊNG CHO TỪNG ACC (Username, Level, Sea, Race/Gear, Note, Discord)
 -- =========================================================================
 local notepadRefs = nil
 local pushStatusRef = nil
@@ -342,7 +457,6 @@ local function destroyOldNotepads()
 	end
 end
 
--- Gắn ScreenGui an toàn từng cấp: ưu tiên PlayerGui (mở bàn phím mobile/Redfinger ổn định nhất) -> gethui -> CoreGui
 local function mountScreenGui(sg)
 	local pg = LocalPlayer:FindFirstChild("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 10)
 	if pg then
@@ -376,18 +490,26 @@ local function mountScreenGui(sg)
 	return "mount_failed"
 end
 
-local function updateNotepadLiveInfo(levelVal, raceText, tierText, leverBool)
+local function updateNotepadLiveInfo(levelVal, seaNum, raceText, tierText, v4Gear, leverBool, isStuck, stuckMin)
 	if not notepadRefs then return end
 	pcall(function()
+		local seaTag = (tonumber(seaNum) or 0) > 0 and ("S" .. tostring(seaNum)) or "S?"
 		if notepadRefs.levelLabel then
-			notepadRefs.levelLabel.Text = "Lv. " .. formatNumber(levelVal)
+			notepadRefs.levelLabel.Text = string.format("%s • Lv.%s", seaTag, formatNumber(levelVal))
 		end
 		if notepadRefs.miniBtn then
-			notepadRefs.miniBtn.Text = string.format("Note | %s • Lv.%s", LocalPlayer.Name, formatNumber(levelVal))
+			local stuckPrefix = isStuck and "[STUCK] " or ""
+			notepadRefs.miniBtn.Text = string.format("%s%s • %s Lv.%s", stuckPrefix, LocalPlayer.Name, seaTag, formatNumber(levelVal))
 		end
 		if notepadRefs.metaLabel and raceText then
+			local tierDisp = tostring(tierText or "V1")
+			if tierDisp == "V4" and (tonumber(v4Gear) or 0) > 0 then
+				tierDisp = (tonumber(v4Gear) >= 5) and "V4 Full" or string.format("V4 G%d/5", tonumber(v4Gear))
+			end
 			local leverTxt = leverBool and "Da gat" or "Chua gat"
-			notepadRefs.metaLabel.Text = string.format("Race: %s (%s) • Gat can: %s", tostring(raceText), tostring(tierText or "V1"), leverTxt)
+			local stuckTxt = isStuck and string.format(" • STUCK %dp", tonumber(stuckMin) or 0) or ""
+			notepadRefs.metaLabel.Text = string.format("Race: %s (%s) • %s%s", tostring(raceText), tierDisp, leverTxt, stuckTxt)
+			notepadRefs.metaLabel.TextColor3 = isStuck and Color3.fromRGB(251, 191, 36) or Color3.fromRGB(148, 163, 184)
 		end
 	end)
 end
@@ -411,7 +533,7 @@ local function createAccountNotepad()
 
 	local main = Instance.new("Frame")
 	main.Name = "MainFrame"
-	main.Size = UDim2.new(0, 285, 0, 232)
+	main.Size = UDim2.new(0, 296, 0, 238)
 	main.Position = UDim2.new(0, 14, 0, 68)
 	main.BackgroundColor3 = Color3.fromRGB(16, 19, 27)
 	main.BorderSizePixel = 0
@@ -427,7 +549,6 @@ local function createAccountNotepad()
 	mainStroke.Thickness = 1.4
 	mainStroke.Parent = main
 
-	-- Header kéo thả
 	local header = Instance.new("Frame")
 	header.Name = "Header"
 	header.Size = UDim2.new(1, 0, 0, 32)
@@ -485,13 +606,15 @@ local function createAccountNotepad()
 	closeCorner.CornerRadius = UDim.new(0, 6)
 	closeCorner.Parent = closeBtn
 
-	-- Thanh nhỏ khi thu gọn
+	local initSea = detectCurrentSea()
+	local initSeaTag = initSea > 0 and ("S" .. tostring(initSea)) or "S?"
+
 	local miniBtn = Instance.new("TextButton")
 	miniBtn.Name = "MiniToggle"
-	miniBtn.Size = UDim2.new(0, 210, 0, 32)
+	miniBtn.Size = UDim2.new(0, 228, 0, 32)
 	miniBtn.Position = UDim2.new(0, 14, 0, 68)
 	miniBtn.BackgroundColor3 = Color3.fromRGB(16, 19, 27)
-	miniBtn.Text = string.format("Note | %s • Lv.%s", LocalPlayer.Name, formatNumber(getDataValue("Level") or 0))
+	miniBtn.Text = string.format("%s • %s Lv.%s", LocalPlayer.Name, initSeaTag, formatNumber(getDataValue("Level") or 0))
 	miniBtn.TextColor3 = Color3.fromRGB(226, 232, 240)
 	miniBtn.Font = Enum.Font.GothamBold
 	miniBtn.TextSize = 12
@@ -507,7 +630,6 @@ local function createAccountNotepad()
 	miniStroke.Thickness = 1.2
 	miniStroke.Parent = miniBtn
 
-	-- Thông tin riêng của acc: Username + Level + Race/Gạt cần
 	local infoCard = Instance.new("Frame")
 	infoCard.Size = UDim2.new(1, -18, 0, 48)
 	infoCard.Position = UDim2.new(0, 9, 0, 39)
@@ -519,7 +641,7 @@ local function createAccountNotepad()
 	infoCorner.Parent = infoCard
 
 	local userLbl = Instance.new("TextLabel")
-	userLbl.Size = UDim2.new(1, -96, 0, 22)
+	userLbl.Size = UDim2.new(1, -114, 0, 22)
 	userLbl.Position = UDim2.new(0, 9, 0, 4)
 	userLbl.BackgroundTransparency = 1
 	userLbl.Text = LocalPlayer.Name
@@ -531,10 +653,10 @@ local function createAccountNotepad()
 	userLbl.Parent = infoCard
 
 	local lvBadge = Instance.new("TextLabel")
-	lvBadge.Size = UDim2.new(0, 82, 0, 20)
-	lvBadge.Position = UDim2.new(1, -88, 0, 5)
+	lvBadge.Size = UDim2.new(0, 102, 0, 20)
+	lvBadge.Position = UDim2.new(1, -108, 0, 5)
 	lvBadge.BackgroundColor3 = Color3.fromRGB(24, 48, 86)
-	lvBadge.Text = "Lv. " .. formatNumber(getDataValue("Level") or 0)
+	lvBadge.Text = string.format("%s • Lv.%s", initSeaTag, formatNumber(getDataValue("Level") or 0))
 	lvBadge.TextColor3 = Color3.fromRGB(96, 165, 250)
 	lvBadge.Font = Enum.Font.GothamBold
 	lvBadge.TextSize = 11
@@ -556,10 +678,9 @@ local function createAccountNotepad()
 	metaLbl.TextTruncate = Enum.TextTruncate.AtEnd
 	metaLbl.Parent = infoCard
 
-	-- Ô nhập Note
 	local noteBox = Instance.new("TextBox")
 	noteBox.Name = "NoteInput"
-	noteBox.Size = UDim2.new(1, -18, 0, 96)
+	noteBox.Size = UDim2.new(1, -18, 0, 100)
 	noteBox.Position = UDim2.new(0, 9, 0, 94)
 	noteBox.BackgroundColor3 = Color3.fromRGB(12, 15, 22)
 	noteBox.BorderSizePixel = 0
@@ -591,10 +712,9 @@ local function createAccountNotepad()
 	boxPad.PaddingRight = UDim.new(0, 8)
 	boxPad.Parent = noteBox
 
-	-- Hàng nút dưới cùng
 	local statusLbl = Instance.new("TextLabel")
-	statusLbl.Size = UDim2.new(1, -156, 0, 26)
-	statusLbl.Position = UDim2.new(0, 10, 1, -33)
+	statusLbl.Size = UDim2.new(1, -190, 0, 26)
+	statusLbl.Position = UDim2.new(0, 10, 1, -34)
 	statusLbl.BackgroundTransparency = 1
 	statusLbl.Text = "Dang tai note..."
 	statusLbl.TextColor3 = Color3.fromRGB(148, 163, 184)
@@ -604,9 +724,23 @@ local function createAccountNotepad()
 	statusLbl.TextTruncate = Enum.TextTruncate.AtEnd
 	statusLbl.Parent = main
 
+	local dcBtn = Instance.new("TextButton")
+	dcBtn.Size = UDim2.new(0, 42, 0, 26)
+	dcBtn.Position = UDim2.new(1, -180, 1, -34)
+	dcBtn.BackgroundColor3 = Color3.fromRGB(67, 56, 202)
+	dcBtn.Text = "DC"
+	dcBtn.TextColor3 = Color3.fromRGB(224, 231, 255)
+	dcBtn.Font = Enum.Font.GothamBold
+	dcBtn.TextSize = 11
+	dcBtn.BorderSizePixel = 0
+	dcBtn.Parent = main
+	local dcCorner = Instance.new("UICorner")
+	dcCorner.CornerRadius = UDim.new(0, 7)
+	dcCorner.Parent = dcBtn
+
 	local syncBtn = Instance.new("TextButton")
-	syncBtn.Size = UDim2.new(0, 58, 0, 26)
-	syncBtn.Position = UDim2.new(1, -142, 1, -33)
+	syncBtn.Size = UDim2.new(0, 54, 0, 26)
+	syncBtn.Position = UDim2.new(1, -134, 1, -34)
 	syncBtn.BackgroundColor3 = Color3.fromRGB(26, 36, 56)
 	syncBtn.Text = "Sync"
 	syncBtn.TextColor3 = Color3.fromRGB(147, 197, 253)
@@ -619,13 +753,13 @@ local function createAccountNotepad()
 	syncCorner.Parent = syncBtn
 
 	local saveBtn = Instance.new("TextButton")
-	saveBtn.Size = UDim2.new(0, 72, 0, 26)
-	saveBtn.Position = UDim2.new(1, -78, 1, -33)
+	saveBtn.Size = UDim2.new(0, 68, 0, 26)
+	saveBtn.Position = UDim2.new(1, -76, 1, -34)
 	saveBtn.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
 	saveBtn.Text = "Luu Note"
 	saveBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 	saveBtn.Font = Enum.Font.GothamBold
-	saveBtn.TextSize = 12
+	saveBtn.TextSize = 11
 	saveBtn.BorderSizePixel = 0
 	saveBtn.Parent = main
 	local saveCorner = Instance.new("UICorner")
@@ -671,6 +805,30 @@ local function createAccountNotepad()
 		end
 	end)
 
+	dcBtn.MouseButton1Click:Connect(function()
+		dcBtn.Text = "..."
+		setStatus("Dang gui Discord...", Color3.fromRGB(165, 180, 252))
+		task.spawn(function()
+			local snap = latestSnapshot
+			local fields = {
+				{ name = "Level", value = formatNumber(snap and snap.level or (getDataValue("Level") or 0)), inline = true },
+				{ name = "Sea", value = "Sea " .. tostring(snap and snap.sea or detectCurrentSea()), inline = true },
+				{ name = "Race", value = snap and string.format("%s (%s)", tostring(snap.race), tostring(snap.raceTier)) or tostring(normalizeRace(getDataValue("Race"))), inline = true },
+				{ name = "Beli / Frags", value = snap and string.format("$%s | f%s", formatCompact(snap.beli), formatNumber(snap.fragments)) or "-", inline = true },
+				{ name = "Fruit", value = snap and tostring(snap.devilFruit) or "-", inline = true },
+				{ name = "Note", value = (noteBox.Text ~= "" and noteBox.Text or "-"), inline = true }
+			}
+			local ok = sendDiscordEmbed("TrackStat Report • " .. LocalPlayer.Name, "Bao cao thu cong tu TrackStat Notepad trong game.", 5793266, fields)
+			if not sg.Parent then return end
+			dcBtn.Text = "DC"
+			if ok then
+				setStatus("Da gui Discord!", Color3.fromRGB(52, 211, 153))
+			else
+				setStatus("Loi gui Webhook!", Color3.fromRGB(248, 113, 113))
+			end
+		end)
+	end)
+
 	syncBtn.MouseButton1Click:Connect(function()
 		syncBtn.Text = "..."
 		setStatus("Dang dong bo...", Color3.fromRGB(147, 197, 253))
@@ -704,7 +862,6 @@ local function createAccountNotepad()
 		main.Visible = true
 	end)
 
-	-- Kéo thả khung (PC & cảm ứng Mobile)
 	local dragging = false
 	local dragInput = nil
 	local dragStart = nil
@@ -748,15 +905,14 @@ local function createAccountNotepad()
 		pcall(function() dragConn:Disconnect() end)
 	end)
 
-	-- Theo dõi Level live
 	task.spawn(function()
 		local data = LocalPlayer:WaitForChild("Data", 30)
 		local lvObj = data and data:WaitForChild("Level", 15)
 		if lvObj and sg.Parent and isSessionActive() then
-			updateNotepadLiveInfo(lvObj.Value, nil, nil, nil)
+			updateNotepadLiveInfo(lvObj.Value, detectCurrentSea(), nil, nil, nil, nil, false, 0)
 			lvObj.Changed:Connect(function(newVal)
 				if not sg.Parent or not isSessionActive() then return end
-				updateNotepadLiveInfo(newVal, nil, nil, nil)
+				updateNotepadLiveInfo(newVal, detectCurrentSea(), nil, nil, nil, nil, false, 0)
 			end)
 		end
 	end)
@@ -789,7 +945,6 @@ task.spawn(function()
 	end
 end)
 
--- Chờ Data và Remotes để bắt đầu đồng bộ stat
 LocalPlayer:WaitForChild("Data", 30)
 local Remotes = ReplicatedStorage:WaitForChild("Remotes", 20)
 CommF = Remotes and Remotes:WaitForChild("CommF_", 15)
@@ -839,23 +994,121 @@ local function matchExactFruit(rawText)
 	return nil, nil
 end
 
-local function listPlayerTools()
-	local names = {}
-	local seen = {}
+local function matchRareMaterial(rawText)
+	local s = tostring(rawText or ""):gsub("<[^>]+>", ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if s == "" or #s > 48 then return nil, nil end
+	local inlineCount = nil
+	local stripped, cnt = s:match("^(.-)%s*%(?[xX](%d+)%)?$")
+	if stripped and cnt then
+		s = stripped:gsub("%s+$", "")
+		inlineCount = tonumber(cnt)
+	end
+	local entry = RARE_MATERIALS[string.lower(s)]
+	if entry then
+		return entry, inlineCount
+	end
+	return nil, nil
+end
+
+local function matchEnchantScroll(rawText)
+	local s = tostring(rawText or ""):gsub("<[^>]+>", ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if s == "" or #s > 48 then return nil, nil end
+	local inlineCount = nil
+	local stripped, cnt = s:match("^(.-)%s*%(?[xX](%d+)%)?$")
+	if stripped and cnt then
+		s = stripped:gsub("%s+$", "")
+		inlineCount = tonumber(cnt)
+	end
+	local entry = ENCHANT_SCROLLS[string.lower(s)]
+	if entry then
+		return entry, inlineCount
+	end
+	return nil, nil
+end
+
+local function readToolMastery(toolObj)
+	local m = 0
+	pcall(function()
+		local lv = toolObj:FindFirstChild("Level") or toolObj:FindFirstChild("Mastery")
+		if lv and tonumber(lv.Value) then
+			m = tonumber(lv.Value) or 0
+			return
+		end
+		local attrLv = toolObj:GetAttribute("Level") or toolObj:GetAttribute("Mastery")
+		if tonumber(attrLv) then
+			m = tonumber(attrLv) or 0
+		end
+	end)
+	return m
+end
+
+-- Quét toàn bộ trang bị đang cầm trên thanh hotbar (Melee, Sword, Gun, Blox Fruit) + Mastery
+local function scanEquippedLoadout()
+	local res = {
+		melee = "",
+		meleeMastery = 0,
+		sword = "",
+		swordMastery = 0,
+		gun = "",
+		gunMastery = 0,
+		fruit = "",
+		fruitMastery = 0,
+		fruitSource = "none",
+		tools = {}
+	}
+	local seenTools = {}
+	local pairFruitFallback = ""
+	local pairFruitMastery = 0
+
 	pcall(function()
 		local containers = { LocalPlayer.Character, LocalPlayer:FindFirstChild("Backpack") }
 		for _, container in ipairs(containers) do
 			if container then
 				for _, obj in ipairs(container:GetChildren()) do
-					if obj:IsA("Tool") and not seen[obj.Name] then
-						seen[obj.Name] = true
-						table.insert(names, obj.Name)
+					if obj:IsA("Tool") then
+						local rawName = tostring(obj.Name or "")
+						if not seenTools[rawName] then
+							seenTools[rawName] = true
+							table.insert(res.tools, rawName)
+						end
+						local tip = string.lower(tostring(obj.ToolTip or ""))
+						local mast = readToolMastery(obj)
+						local isPhysicalFruit = string.find(string.lower(rawName), " fruit", 1, true) ~= nil
+
+						if tip == "melee" and res.melee == "" then
+							res.melee = rawName
+							res.meleeMastery = mast
+						elseif tip == "sword" and res.sword == "" then
+							res.sword = rawName
+							res.swordMastery = mast
+						elseif tip == "gun" and res.gun == "" then
+							res.gun = rawName
+							res.gunMastery = mast
+						elseif tip == "blox fruit" and not isPhysicalFruit and res.fruit == "" then
+							local fEntry = matchExactFruit(rawName)
+							res.fruit = fEntry and fEntry.name or unwrapRepeatedName(rawName)
+							res.fruitMastery = mast
+							res.fruitSource = "tool_tip"
+						elseif pairFruitFallback == "" and not isPhysicalFruit and string.find(rawName, "-", 1, true) then
+							local fEntry = matchExactFruit(rawName)
+							if fEntry and string.lower(unwrapRepeatedName(rawName)) ~= string.lower(rawName) then
+								pairFruitFallback = fEntry.name
+								pairFruitMastery = mast
+							end
+						end
 					end
 				end
 			end
 		end
 	end)
-	return names
+
+	if res.fruit == "" and pairFruitFallback ~= "" then
+		res.fruit = pairFruitFallback
+		res.fruitMastery = pairFruitMastery
+		res.fruitSource = "tool_pair"
+	end
+
+	return res
 end
 
 local function hasExactTool(targetName)
@@ -903,40 +1156,6 @@ local function hasToolOrChild(targetName)
 	return found
 end
 
-local function getEquippedFruitFromTools()
-	local eatenByTip = ""
-	local eatenByRepeated = ""
-	pcall(function()
-		local containers = { LocalPlayer.Character, LocalPlayer:FindFirstChild("Backpack") }
-		for _, container in ipairs(containers) do
-			if container then
-				for _, obj in ipairs(container:GetChildren()) do
-					if obj:IsA("Tool") then
-						local tip = string.lower(tostring(obj.ToolTip or ""))
-						local rawName = tostring(obj.Name or "")
-						local isPhysicalFruit = string.find(string.lower(rawName), " fruit", 1, true) ~= nil
-						local entry = matchExactFruit(rawName)
-
-						if tip == "blox fruit" and not isPhysicalFruit then
-							eatenByTip = entry and entry.name or unwrapRepeatedName(rawName)
-							return
-						end
-
-						if eatenByRepeated == "" and not isPhysicalFruit and string.find(rawName, "-", 1, true) and entry then
-							if string.lower(unwrapRepeatedName(rawName)) ~= string.lower(rawName) then
-								eatenByRepeated = entry.name
-							end
-						end
-					end
-				end
-			end
-		end
-	end)
-	if eatenByTip ~= "" then return eatenByTip, "tool_tip" end
-	if eatenByRepeated ~= "" then return eatenByRepeated, "tool_pair" end
-	return "", "none"
-end
-
 local function fetchAvatarUrl(userId)
 	if cachedAvatarUrl ~= "" or not httpReq then
 		return cachedAvatarUrl
@@ -971,6 +1190,17 @@ local function checkGodhuman()
 	return false, ok and tostring(res) or "nil"
 end
 
+local function checkSanguineArt()
+	if hasToolOrChild("Sanguine Art") then
+		return true, "tool"
+	end
+	local res, ok = safeInvoke("BuySanguineArt", true)
+	if res == 1 or res == "1" or res == true then
+		return true, "remote"
+	end
+	return false, ok and tostring(res) or "nil"
+end
+
 local function parseCountFromText(txt)
 	local s = tostring(txt or ""):gsub("<[^>]+>", ""):gsub("^%s+", ""):gsub("%s+$", "")
 	local c = s:match("^[xX]?(%d+)$")
@@ -980,7 +1210,7 @@ local function parseCountFromText(txt)
 	return nil
 end
 
-local function scanInventoryGui(addFruitFn, checkSpecialFn)
+local function scanInventoryGui(addFruitFn, checkSpecialFn, addMaterialFn, addScrollFn, addGamepassFn)
 	local hits = 0
 	local rootsFound = {}
 	local samples = {}
@@ -1030,6 +1260,8 @@ local function scanInventoryGui(addFruitFn, checkSpecialFn)
 		local foundCount = nil
 		local isShopTile = false
 		local fruitMatch = nil
+		local matMatch = nil
+		local scrollMatch = nil
 		local specialHit = false
 
 		local function examineString(str)
@@ -1063,6 +1295,28 @@ local function scanInventoryGui(addFruitFn, checkSpecialFn)
 				end
 			end
 
+			local mEntry, mCnt = matchRareMaterial(s)
+			if mEntry then
+				matMatch = mEntry
+				if mCnt and (foundCount == nil or mCnt > foundCount) then
+					foundCount = mCnt
+				end
+			end
+
+			local scEntry, scCnt = matchEnchantScroll(s)
+			if scEntry then
+				scrollMatch = scEntry
+				if scCnt and (foundCount == nil or scCnt > foundCount) then
+					foundCount = scCnt
+				end
+			end
+
+			local gpName = GAMEPASS_NAMES[low]
+			if gpName then
+				addGamepassFn(gpName)
+				specialHit = true
+			end
+
 			if checkSpecialFn(s) then
 				specialHit = true
 			end
@@ -1087,6 +1341,12 @@ local function scanInventoryGui(addFruitFn, checkSpecialFn)
 
 		if fruitMatch then
 			addFruitFn(fruitMatch.name, foundCount or 1, fruitMatch.rarity)
+			hits = hits + 1
+		elseif matMatch then
+			addMaterialFn(matMatch.name, foundCount or 1, matMatch.priority)
+			hits = hits + 1
+		elseif scrollMatch then
+			addScrollFn(scrollMatch.name, foundCount or 1, scrollMatch.rarity)
 			hits = hits + 1
 		elseif specialHit then
 			hits = hits + 1
@@ -1142,8 +1402,16 @@ local function scanInventoryGui(addFruitFn, checkSpecialFn)
 					if not isTemplateOrHiddenTile(desc) and not hasTemplateAncestor(desc, root) then
 						local str = (desc:IsA("TextLabel") or desc:IsA("TextButton")) and desc.Text or desc.Name
 						local fEntry, inlineCnt = matchExactFruit(str)
+						local mEntry, mCnt = matchRareMaterial(str)
+						local scEntry, scCnt = matchEnchantScroll(str)
 						if fEntry then
 							addFruitFn(fEntry.name, inlineCnt or 1, fEntry.rarity)
+							hits = hits + 1
+						elseif mEntry then
+							addMaterialFn(mEntry.name, mCnt or 1, mEntry.priority)
+							hits = hits + 1
+						elseif scEntry then
+							addScrollFn(scEntry.name, scCnt or 1, scEntry.rarity)
 							hits = hits + 1
 						elseif checkSpecialFn(str) then
 							hits = hits + 1
@@ -1161,7 +1429,7 @@ local function scanInventoryGui(addFruitFn, checkSpecialFn)
 	return hits, string.format("%d(%s%s)", hits, rootTag, sampleTag)
 end
 
-local function scanClientMemory(addFruitFn, checkSpecialFn)
+local function scanClientMemory(addFruitFn, checkSpecialFn, addMaterialFn, addScrollFn, addGamepassFn, addPermFruitFn)
 	if type(getgc) ~= "function" then
 		return 0, "no_getgc"
 	end
@@ -1222,9 +1490,26 @@ local function scanClientMemory(addFruitFn, checkSpecialFn)
 										arrHits = arrHits + 1
 										checkSpecialFn(n)
 										local lowT = string.lower(t)
+										local lowN = string.lower(n)
 										local fEntry = matchExactFruit(n)
 										if fEntry and (lowT == "" or lowT == "blox fruit" or lowT == "bloxfruit" or lowT == "fruit") then
 											addFruitFn(fEntry.name, c or 1, r >= 0 and r or fEntry.rarity)
+											if rawget(it, "Permanent") == true or rawget(it, "Perm") == true then
+												addPermFruitFn(fEntry.name)
+											end
+										else
+											local mEntry = matchRareMaterial(n)
+											if mEntry then
+												addMaterialFn(mEntry.name, c or 1, mEntry.priority)
+											end
+											local scEntry = matchEnchantScroll(n)
+											if scEntry then
+												addScrollFn(scEntry.name, c or 1, scEntry.rarity)
+											end
+											local gpName = GAMEPASS_NAMES[lowN]
+											if gpName then
+												addGamepassFn(gpName)
+											end
 										end
 									end
 								end
@@ -1257,10 +1542,17 @@ local function scanClientMemory(addFruitFn, checkSpecialFn)
 						if v >= 1 then
 							if matchExactFruit(k) then
 								matchedFruits = matchedFruits + 1
+							elseif matchRareMaterial(k) or matchEnchantScroll(k) then
+								matchedSpecials = matchedSpecials + 1
 							else
 								local lk = string.lower(k)
 								if string.find(lk, "cursed dual katana", 1, true)
-									or string.find(lk, "mirror fractal", 1, true)
+									or string.find(lk, "shark anchor", 1, true)
+									or string.find(lk, "true triple katana", 1, true)
+									or string.find(lk, "hallow scythe", 1, true)
+									or string.find(lk, "dragonheart", 1, true)
+									or string.find(lk, "dragonstorm", 1, true)
+									or string.find(lk, "dark blade", 1, true)
 									or string.find(lk, "valkyrie helm", 1, true)
 									or string.find(lk, "soul guitar", 1, true)
 									or string.find(lk, "skull guitar", 1, true) then
@@ -1277,10 +1569,17 @@ local function scanClientMemory(addFruitFn, checkSpecialFn)
 						if cnt and cnt >= 1 and cnt <= 99999 then
 							if matchExactFruit(k) then
 								matchedFruits = matchedFruits + 1
+							elseif matchRareMaterial(k) or matchEnchantScroll(k) then
+								matchedSpecials = matchedSpecials + 1
 							else
 								local lk = string.lower(k)
 								if string.find(lk, "cursed dual katana", 1, true)
-									or string.find(lk, "mirror fractal", 1, true)
+									or string.find(lk, "shark anchor", 1, true)
+									or string.find(lk, "true triple katana", 1, true)
+									or string.find(lk, "hallow scythe", 1, true)
+									or string.find(lk, "dragonheart", 1, true)
+									or string.find(lk, "dragonstorm", 1, true)
+									or string.find(lk, "dark blade", 1, true)
 									or string.find(lk, "valkyrie helm", 1, true)
 									or string.find(lk, "soul guitar", 1, true)
 									or string.find(lk, "skull guitar", 1, true) then
@@ -1301,6 +1600,18 @@ local function scanClientMemory(addFruitFn, checkSpecialFn)
 							if fEntry then
 								addFruitFn(fEntry.name, cnt, fEntry.rarity)
 							end
+							local mEntry = matchRareMaterial(k)
+							if mEntry then
+								addMaterialFn(mEntry.name, cnt, mEntry.priority)
+							end
+							local scEntry = matchEnchantScroll(k)
+							if scEntry then
+								addScrollFn(scEntry.name, cnt, scEntry.rarity)
+							end
+							local gpName = GAMEPASS_NAMES[string.lower(k)]
+							if gpName then
+								addGamepassFn(gpName)
+							end
 						end
 					end
 				end
@@ -1313,10 +1624,25 @@ end
 
 local function parseInventory()
 	local fruitMap = {}
+	local materialMap = {}
+	local scrollMap = {}
+	local gamepassSet = {}
+	local permFruitSet = {}
+
 	local hasCdk = hasToolOrChild("Cursed Dual Katana")
 	local hasSoulGuitar = hasToolOrChild("Soul Guitar") or hasToolOrChild("Skull Guitar")
 	local hasMirrorFractal = hasToolOrChild("Mirror Fractal")
 	local hasValkyrieHelm = hasToolOrChild("Valkyrie Helm") or hasToolOrChild("Valkyrie")
+	local hasSharkAnchor = hasToolOrChild("Shark Anchor")
+	local hasTtk = hasToolOrChild("True Triple Katana")
+	local hasHallowScythe = hasToolOrChild("Hallow Scythe")
+	local hasDragonheart = hasToolOrChild("Dragonheart")
+	local hasDragonstorm = hasToolOrChild("Dragonstorm")
+	local hasDarkBlade = hasToolOrChild("Dark Blade")
+	if hasDarkBlade then
+		gamepassSet["Dark Blade"] = true
+	end
+
 	local equippedFruitFromInv = ""
 	local remoteItemsSeen = 0
 	local invStatus = "skip"
@@ -1324,6 +1650,18 @@ local function parseInventory()
 	local gcStatus = "skip"
 	local guiHits = 0
 	local guiStatus = "0"
+
+	local function addGamepass(gpName)
+		if gpName and gpName ~= "" then
+			gamepassSet[gpName] = true
+		end
+	end
+
+	local function addPermFruit(fName)
+		if fName and fName ~= "" then
+			permFruitSet[fName] = true
+		end
+	end
 
 	local function checkSpecialName(rawName)
 		local low = string.lower(tostring(rawName or ""))
@@ -1343,6 +1681,36 @@ local function parseInventory()
 		end
 		if string.find(low, "valkyrie helm", 1, true) or string.find(low, "valkyriehelm", 1, true) or low == "valkyrie" then
 			hasValkyrieHelm = true
+			matched = true
+		end
+		if string.find(low, "shark anchor", 1, true) or string.find(low, "sharkanchor", 1, true) then
+			hasSharkAnchor = true
+			matched = true
+		end
+		if string.find(low, "true triple katana", 1, true) or string.find(low, "truetriplekatana", 1, true) then
+			hasTtk = true
+			matched = true
+		end
+		if string.find(low, "hallow scythe", 1, true) or string.find(low, "hallowscythe", 1, true) then
+			hasHallowScythe = true
+			matched = true
+		end
+		if string.find(low, "dragonheart", 1, true) then
+			hasDragonheart = true
+			matched = true
+		end
+		if string.find(low, "dragonstorm", 1, true) then
+			hasDragonstorm = true
+			matched = true
+		end
+		if string.find(low, "dark blade", 1, true) or string.find(low, "darkblade", 1, true) then
+			hasDarkBlade = true
+			addGamepass("Dark Blade")
+			matched = true
+		end
+		local gpName = GAMEPASS_NAMES[low]
+		if gpName then
+			addGamepass(gpName)
 			matched = true
 		end
 		return matched
@@ -1376,6 +1744,39 @@ local function parseInventory()
 		end
 	end
 
+	local function addMaterial(rawName, count, priority)
+		local mEntry, inlineCnt = matchRareMaterial(rawName)
+		if not mEntry then return end
+		local clean = mEntry.name
+		local key = string.lower(clean)
+		local c = tonumber(count) or inlineCnt or 1
+		if c < 1 then c = 1 end
+		if key == "mirror fractal" then
+			hasMirrorFractal = true
+		end
+		local existing = materialMap[key]
+		if not existing then
+			materialMap[key] = { name = clean, count = c, priority = priority or mEntry.priority }
+		else
+			if c > existing.count then existing.count = c end
+		end
+	end
+
+	local function addScroll(rawName, count, rarity)
+		local scEntry, inlineCnt = matchEnchantScroll(rawName)
+		if not scEntry then return end
+		local clean = scEntry.name
+		local key = string.lower(clean)
+		local c = tonumber(count) or inlineCnt or 1
+		if c < 1 then c = 1 end
+		local existing = scrollMap[key]
+		if not existing then
+			scrollMap[key] = { name = clean, count = c, rarity = rarity or scEntry.rarity }
+		else
+			if c > existing.count then existing.count = c end
+		end
+	end
+
 	local function inspectEntry(key, val, fromFruitEndpoint, depth)
 		depth = depth or 0
 		if depth > 4 then return end
@@ -1398,25 +1799,35 @@ local function parseInventory()
 
 			remoteItemsSeen = remoteItemsSeen + 1
 			checkSpecialName(name)
+			addMaterial(name, count)
+			addScroll(name, count)
 
 			local isFruitEntry = fromFruitEndpoint or itemType == "blox fruit" or itemType == "bloxfruit" or itemType == "fruit"
 			if isFruitEntry or itemType == "" then
 				addFruit(name, count, rarity)
-				if val.Equipped == true or val.equipped == true then
-					local fEntry = matchExactFruit(name)
-					if fEntry then
+				local fEntry = matchExactFruit(name)
+				if fEntry then
+					if val.Equipped == true or val.equipped == true then
 						equippedFruitFromInv = fEntry.name
+					end
+					if val.Permanent == true or val.permanent == true or val.Perm == true then
+						addPermFruit(fEntry.name)
 					end
 				end
 			end
 		elseif type(key) == "string" and (type(val) == "number" or val == true) then
 			remoteItemsSeen = remoteItemsSeen + 1
+			local cnt = type(val) == "number" and val or 1
 			checkSpecialName(key)
-			addFruit(key, type(val) == "number" and val or 1, -1)
+			addFruit(key, cnt, -1)
+			addMaterial(key, cnt)
+			addScroll(key, cnt)
 		elseif type(val) == "string" and val ~= "" then
 			remoteItemsSeen = remoteItemsSeen + 1
 			checkSpecialName(val)
 			addFruit(val, 1, -1)
+			addMaterial(val, 1)
+			addScroll(val, 1)
 		end
 	end
 
@@ -1449,11 +1860,26 @@ local function parseInventory()
 		fInvStatus = "fail(" .. tostring(err2) .. ")"
 	end
 
-	guiHits, guiStatus = scanInventoryGui(addFruit, checkSpecialName)
+	-- Quét thêm trái Perm từ GetFruits nếu server hỗ trợ
+	pcall(function()
+		local allFruits, okF = safeInvoke("GetFruits")
+		if okF and type(allFruits) == "table" then
+			for _, item in pairs(allFruits) do
+				if type(item) == "table" and (item.Permanent == true or item.Owned == true or item.Perm == true) then
+					local fEntry = matchExactFruit(item.Name or item.name)
+					if fEntry then
+						addPermFruit(fEntry.name)
+					end
+				end
+			end
+		end
+	end)
+
+	guiHits, guiStatus = scanInventoryGui(addFruit, checkSpecialName, addMaterial, addScroll, addGamepass)
 
 	local gcHits = 0
 	if remoteItemsSeen == 0 then
-		gcHits, gcStatus = scanClientMemory(addFruit, checkSpecialName)
+		gcHits, gcStatus = scanClientMemory(addFruit, checkSpecialName, addMaterial, addScroll, addGamepass, addPermFruit)
 	end
 
 	pcall(function()
@@ -1471,19 +1897,40 @@ local function parseInventory()
 					checkSpecialName(desc.Value)
 				end
 			end
+			local gpFolder = data:FindFirstChild("Gamepasses")
+			if gpFolder then
+				for _, child in ipairs(gpFolder:GetChildren()) do
+					local gp = GAMEPASS_NAMES[string.lower(child.Name)] or child.Name
+					if (not child:IsA("BoolValue")) or child.Value == true then
+						addGamepass(gp)
+					end
+				end
+			end
 		end
 	end)
 
+	-- Nếu có bất kỳ loại fruit nào số lượng > 1 thì tự ghi nhận có mở rộng +Fruit Storage
+	local maxFruitStack = 1
 	local fruitsArr = {}
 	local mythicalCount = 0
 	local legendaryCount = 0
+	local mythicalMap = {}
+
 	for _, entry in pairs(fruitMap) do
+		if entry.count > maxFruitStack then
+			maxFruitStack = entry.count
+		end
 		if entry.isMyth then
 			mythicalCount = mythicalCount + entry.count
+			mythicalMap[entry.name] = entry.count
 		elseif entry.isLeg then
 			legendaryCount = legendaryCount + entry.count
 		end
 		table.insert(fruitsArr, entry)
+	end
+
+	if maxFruitStack >= 2 then
+		addGamepass("Storage x" .. tostring(maxFruitStack) .. "+")
 	end
 
 	table.sort(fruitsArr, function(a, b)
@@ -1499,6 +1946,50 @@ local function parseInventory()
 		table.insert(fruitsList, label)
 	end
 
+	local matArr = {}
+	for _, m in pairs(materialMap) do
+		table.insert(matArr, m)
+	end
+	table.sort(matArr, function(a, b)
+		if a.priority ~= b.priority then return a.priority > b.priority end
+		return a.name < b.name
+	end)
+	local materialsList = {}
+	for _, m in ipairs(matArr) do
+		table.insert(materialsList, string.format("%s x%d", m.name, m.count))
+	end
+
+	local scrollArr = {}
+	local mythicalScrolls = 0
+	local legendaryScrolls = 0
+	local totalScrolls = 0
+	for _, sc in pairs(scrollMap) do
+		totalScrolls = totalScrolls + sc.count
+		if sc.rarity == 4 then mythicalScrolls = mythicalScrolls + sc.count end
+		if sc.rarity == 3 then legendaryScrolls = legendaryScrolls + sc.count end
+		table.insert(scrollArr, sc)
+	end
+	table.sort(scrollArr, function(a, b)
+		if a.rarity ~= b.rarity then return a.rarity > b.rarity end
+		return a.name < b.name
+	end)
+	local scrollsList = {}
+	for _, sc in ipairs(scrollArr) do
+		table.insert(scrollsList, string.format("%s x%d", sc.name, sc.count))
+	end
+
+	local gamepassesList = {}
+	for gp in pairs(gamepassSet) do
+		table.insert(gamepassesList, gp)
+	end
+	table.sort(gamepassesList)
+
+	local permFruitsList = {}
+	for pf in pairs(permFruitSet) do
+		table.insert(permFruitsList, pf)
+	end
+	table.sort(permFruitsList)
+
 	local loaded = (remoteItemsSeen > 0) or (gcHits > 0) or (guiHits > 0)
 
 	return {
@@ -1506,38 +1997,96 @@ local function parseInventory()
 		fruits = fruitsList,
 		mythicalCount = mythicalCount,
 		legendaryCount = legendaryCount,
+		mythicalMap = mythicalMap,
+		materials = materialsList,
+		scrolls = scrollsList,
+		mythicalScrolls = mythicalScrolls,
+		legendaryScrolls = legendaryScrolls,
+		totalScrolls = totalScrolls,
+		gamepasses = gamepassesList,
+		permFruits = permFruitsList,
 		cdk = hasCdk,
 		soulGuitar = hasSoulGuitar,
 		mirrorFractal = hasMirrorFractal,
 		valkyrieHelm = hasValkyrieHelm,
+		sharkAnchor = hasSharkAnchor,
+		ttk = hasTtk,
+		hallowScythe = hasHallowScythe,
+		dragonheart = hasDragonheart,
+		dragonstorm = hasDragonstorm,
+		darkBlade = hasDarkBlade,
 		equippedFruit = equippedFruitFromInv,
 		debugText = string.format(
-			"inv=%s | fInv=%s | gui=%s | gc=%s | fruits=%d",
-			invStatus, fInvStatus, guiStatus, gcStatus, #fruitsList
+			"inv=%s | fInv=%s | gui=%s | gc=%s | fruits=%d | mats=%d | scr=%d",
+			invStatus, fInvStatus, guiStatus, gcStatus, #fruitsList, #materialsList, totalScrolls
 		)
 	}
 end
 
--- Nhận diện chặt V4 / V3 / Gạt cần (chống dương tính giả 100%):
--- 1) V4: chỉ true khi Level >= 1500 và thật sự có Tool "Awakening"
--- 2) Gạt cần: KHÔNG tin CheckTempleDoor một mình; chỉ true khi RaceV4Progress("Check") >= 4 (hoặc đã V4 tộc không phải Draco)
--- 3) V3: chỉ true khi đã V4, hoặc có đúng Tool skill V3, hoặc (có node Evolved + Alchemist == -2 cho tộc gốc + Wenlocktoad == -2)
--- 4) V2 và V1 đều quy về "V1"
+-- Đọc số Gear V4 (chỉ chạy khi hasV4 == true để tuyệt đối không tạo dương tính giả)
+local function detectV4GearCount()
+	local gearCount = 1
+	pcall(function()
+		local raceObj = LocalPlayer:FindFirstChild("Data") and LocalPlayer.Data:FindFirstChild("Race")
+		if raceObj then
+			local cNode = raceObj:FindFirstChild("C")
+			if cNode then
+				local rawC = tostring(cNode.Value or "")
+				if rawC ~= "" then
+					local digitsOnly = rawC:gsub("[^%d]", "")
+					if #digitsOnly >= 1 and #digitsOnly <= 5 then
+						-- Mỗi lần nâng cấp ở Ancient One thêm 1 bước Gear (tối đa 5 Gear / Full Gear)
+						local est = #digitsOnly + 1
+						if est > 5 then est = 5 end
+						if est > gearCount then gearCount = est end
+					end
+				end
+			end
+		end
+	end)
+
+	local upgRes, upgOk = safeInvoke("UpgradeRace", "Check")
+	if upgOk then
+		if type(upgRes) == "number" then
+			local g = math.floor(upgRes)
+			if g >= 1 and g <= 5 and g > gearCount then
+				gearCount = g
+			end
+		elseif type(upgRes) == "table" then
+			local cnt = 0
+			for _, v in pairs(upgRes) do
+				if tonumber(v) and tonumber(v) > 0 then
+					cnt = cnt + tonumber(v)
+				elseif v == true then
+					cnt = cnt + 1
+				end
+			end
+			if cnt >= 1 then
+				if cnt > 5 then cnt = 5 end
+				if cnt > gearCount then gearCount = cnt end
+			end
+		end
+	end
+
+	return math.min(5, math.max(1, gearCount))
+end
+
+-- Nhận diện chặt V4 (+ Gear 1..5) / V3 / Gạt cần (chống dương tính giả 100%)
 local function detectRaceAndLever(levelNum)
 	local currentRace = normalizeRace(getDataValue("Race"))
 	if currentRace == "-" then
-		return "-", "V1", false, false, false, "no_race"
+		return "-", "V1", 0, false, false, false, "no_race"
 	end
 
 	local lv = tonumber(levelNum) or 0
 	local hasV3 = false
 	local hasV4 = false
+	local v4Gear = 0
 	local pullLever = false
 	local v3Reason = "none"
 	local v4Reason = "none"
 	local leverReason = "none"
 
-	-- Kiểm tra node Evolved dưới Data.Race (V1 không có Evolved; V2/V3/V4 mới có)
 	local hasEvolvedNode = false
 	pcall(function()
 		local raceObj = LocalPlayer:FindFirstChild("Data") and LocalPlayer.Data:FindFirstChild("Race")
@@ -1549,12 +2098,13 @@ local function detectRaceAndLever(levelNum)
 	-- 1. V4: chỉ xác nhận khi Level >= 1500 và có đúng Tool "Awakening"
 	if lv >= 1500 and hasExactTool("Awakening") then
 		hasV4 = true
-		v4Reason = "awakening_tool"
+		v4Gear = detectV4GearCount()
+		v4Reason = "awakening_g" .. tostring(v4Gear)
 	else
 		v4Reason = "no_awakening"
 	end
 
-	-- 2. Gạt cần Temple of Time: chỉ xác nhận bằng RaceV4Progress("Check") >= 4 hoặc đã V4 (không phải Draco)
+	-- 2. Gạt cần Temple of Time: bắt buộc CheckTempleDoor == true (và prog không nhỏ hơn 4), hoặc đã V4 (không phải Draco)
 	if lv >= 1500 then
 		if hasV4 and currentRace ~= "Draco" then
 			pullLever = true
@@ -1563,21 +2113,21 @@ local function detectRaceAndLever(levelNum)
 			task.wait(0.15)
 			local progRes, progOk = safeInvoke("RaceV4Progress", "Check")
 			task.wait(0.1)
-			local doorRes = safeInvoke("CheckTempleDoor")
+			local doorRes, doorOk = safeInvoke("CheckTempleDoor")
+			local progBlocksLever = progOk and type(progRes) == "number" and progRes < 4
 
-			if progOk and type(progRes) == "number" and progRes >= 4 then
+			if doorOk and doorRes == true and not progBlocksLever then
 				pullLever = true
-				leverReason = string.format("prog=%s,door=%s", tostring(progRes), tostring(doorRes))
 			else
 				pullLever = false
-				leverReason = string.format("prog=%s,door=%s", tostring(progRes), tostring(doorRes))
 			end
+			leverReason = string.format("prog=%s,door=%s", tostring(progRes), tostring(doorRes))
 		end
 	else
 		leverReason = "lv<1500"
 	end
 
-	-- 3. V3: bắt buộc phải vượt qua điều kiện V2 (hasEvolvedNode + Alchemist == -2 với tộc gốc) mới kiểm tra Wenlocktoad == -2
+	-- 3. V3: bắt buộc qua điều kiện V2 (hasEvolvedNode + Alchemist == -2 cho tộc gốc) mới nhận Wenlocktoad == -2
 	if hasV4 then
 		hasV3 = true
 		v3Reason = "from_v4"
@@ -1621,8 +2171,124 @@ local function detectRaceAndLever(levelNum)
 	end
 
 	local raceTier = hasV4 and "V4" or (hasV3 and "V3" or "V1")
-	local raceDbg = string.format("tier=%s | v3=%s | v4=%s | lever=%s", raceTier, v3Reason, v4Reason, leverReason)
-	return currentRace, raceTier, hasV3, hasV4, pullLever, raceDbg
+	local raceDbg = string.format("tier=%s(g%d) | v3=%s | v4=%s | lever=%s", raceTier, v4Gear, v3Reason, v4Reason, leverReason)
+	return currentRace, raceTier, v4Gear, hasV3, hasV4, pullLever, raceDbg
+end
+
+-- Theo dõi sự kiện quan trọng để đẩy thông báo Discord tự động (không spam lúc mới vào)
+local function processDiscordAlerts(snap, mythicalMap, isStuck, stuckMin)
+	local milestonesNow = {
+		["Godhuman"] = snap.godhuman == true,
+		["Sanguine Art"] = snap.sanguineArt == true,
+		["Cursed Dual Katana (CDK)"] = snap.cdk == true,
+		["Soul Guitar"] = snap.soulGuitar == true,
+		["Shark Anchor"] = snap.sharkAnchor == true,
+		["True Triple Katana (TTK)"] = snap.ttk == true,
+		["Hallow Scythe"] = snap.hallowScythe == true,
+		["Dragonheart"] = snap.dragonheart == true,
+		["Dragonstorm"] = snap.dragonstorm == true,
+		["Mirror Fractal"] = snap.mirrorFractal == true,
+		["Valkyrie Helm"] = snap.valkyrieHelm == true,
+		["Pull Lever (Gat can V4)"] = snap.pullLever == true,
+		["Race V4"] = snap.raceTier == "V4"
+	}
+
+	if not baselineReady then
+		baselineReady = true
+		for k, v in pairs(mythicalMap or {}) do
+			prevMythicalCounts[k] = v
+		end
+		for k, v in pairs(milestonesNow) do
+			prevMilestones[k] = v
+		end
+		if (snap.level or 0) >= MAX_LEVEL_TARGET then
+			prevMaxLevelAlerted = true
+		end
+		return
+	end
+
+	-- 1. Vừa đạt Max Level
+	if not prevMaxLevelAlerted and (snap.level or 0) >= MAX_LEVEL_TARGET then
+		prevMaxLevelAlerted = true
+		task.spawn(function()
+			sendDiscordEmbed(
+				"🎉 MAX LEVEL REACHED • " .. LocalPlayer.Name,
+				string.format("Tai khoan **%s** vua dat **Level %s** tai Sea %d!", LocalPlayer.Name, formatNumber(snap.level), snap.sea or 0),
+				3066993,
+				{
+					{ name = "Beli", value = "$" .. formatCompact(snap.beli), inline = true },
+					{ name = "Fragments", value = formatNumber(snap.fragments), inline = true },
+					{ name = "Race", value = string.format("%s (%s)", snap.race, snap.raceTier), inline = true }
+				}
+			)
+		end)
+	end
+
+	-- 2. Vừa nhặt / quay trúng Mythical Fruit mới trong rương
+	local newMythicals = {}
+	for fruitName, cnt in pairs(mythicalMap or {}) do
+		local oldCnt = prevMythicalCounts[fruitName] or 0
+		if cnt > oldCnt then
+			table.insert(newMythicals, string.format("%s (+%d, tong x%d)", fruitName, cnt - oldCnt, cnt))
+		end
+		prevMythicalCounts[fruitName] = cnt
+	end
+	if #newMythicals > 0 then
+		task.spawn(function()
+			sendDiscordEmbed(
+				"🐉 NEW MYTHICAL FRUIT • " .. LocalPlayer.Name,
+				string.format("Ruong do vua nhan them trai Mythical: **%s**", table.concat(newMythicals, ", ")),
+				15105570,
+				{
+					{ name = "Level", value = formatNumber(snap.level), inline = true },
+					{ name = "Sea", value = "Sea " .. tostring(snap.sea or 0), inline = true },
+					{ name = "Tong Mythical", value = tostring(snap.mythicalCount or 0), inline = true }
+				}
+			)
+		end)
+	end
+
+	-- 3. Vừa mở khóa item / mốc quan trọng mới (CDK, SG, Sanguine, Gạt cần, V4...)
+	local newlyUnlocked = {}
+	for label, unlocked in pairs(milestonesNow) do
+		if unlocked and not prevMilestones[label] then
+			table.insert(newlyUnlocked, label)
+		end
+		if unlocked then
+			prevMilestones[label] = true
+		end
+	end
+	if #newlyUnlocked > 0 then
+		task.spawn(function()
+			sendDiscordEmbed(
+				"🏆 NEW UNLOCK • " .. LocalPlayer.Name,
+				string.format("Vua mo khoa: **%s**", table.concat(newlyUnlocked, ", ")),
+				10181046,
+				{
+					{ name = "Level", value = formatNumber(snap.level), inline = true },
+					{ name = "Sea", value = "Sea " .. tostring(snap.sea or 0), inline = true },
+					{ name = "Race", value = string.format("%s (%s)", snap.race, snap.raceTier), inline = true }
+				}
+			)
+		end)
+	end
+
+	-- 4. Cảnh báo kẹt farm (Stuck >= 30 phút không nhúc nhích Level/Beli/Frags/Bounty)
+	if isStuck and (os.time() - lastProgressTime) >= STUCK_DISCORD_SEC and not stuckDiscordSent then
+		stuckDiscordSent = true
+		task.spawn(function()
+			sendDiscordEmbed(
+				"⚠️ FARM STUCK ALERT • " .. LocalPlayer.Name,
+				string.format("Acc **%s** van Online nhung da **%d phut** khong tang Level, Beli hay Fragments!", LocalPlayer.Name, stuckMin),
+				16753920,
+				{
+					{ name = "Level", value = formatNumber(snap.level), inline = true },
+					{ name = "Sea", value = "Sea " .. tostring(snap.sea or 0), inline = true },
+					{ name = "Beli / Frags", value = string.format("$%s | f%s", formatCompact(snap.beli), formatNumber(snap.fragments)), inline = true }
+				}
+			)
+		end)
+	end
 end
 
 local function pushStatus()
@@ -1631,15 +2297,42 @@ local function pushStatus()
 	local baseUrl = string.format("%s/accounts/%s", FIREBASE_URL, myId)
 
 	local levelNum = tonumber(getDataValue("Level") or 0) or 0
+	local beliNum = tonumber(getDataValue("Beli") or 0) or 0
+	local fragNum = tonumber(getDataValue("Fragments") or 0) or 0
+	local bountyVal = 0
+	pcall(function()
+		local ls = LocalPlayer:FindFirstChild("leaderstats")
+		local bh = ls and ls:FindFirstChild("Bounty/Honor")
+		if bh then
+			bountyVal = tonumber(bh.Value) or 0
+		end
+	end)
+
+	local seaNum = detectCurrentSea()
+	local loadout = scanEquippedLoadout()
 	local invInfo = parseInventory()
 	task.wait(0.15)
-	local currentRace, raceTier, hasV3, hasV4, pullLever, raceDbg = detectRaceAndLever(levelNum)
+	local currentRace, raceTier, v4Gear, hasV3, hasV4, pullLever, raceDbg = detectRaceAndLever(levelNum)
 	task.wait(0.15)
 	local hasGodhuman, ghDbg = checkGodhuman()
+	task.wait(0.1)
+	local hasSanguineArt, sangDbg = checkSanguineArt()
 	local avatarUrl = fetchAvatarUrl(LocalPlayer.UserId)
 
+	-- Tính trạng thái kẹt farm (Stuck)
+	local nowTs = os.time()
+	local progressSig = string.format("%d|%d|%d|%d", levelNum, beliNum, fragNum, bountyVal)
+	if lastProgressSig == nil or progressSig ~= lastProgressSig then
+		lastProgressSig = progressSig
+		lastProgressTime = nowTs
+		stuckDiscordSent = false
+	end
+	local idleSec = math.max(0, nowTs - lastProgressTime)
+	local isStuck = (idleSec >= STUCK_THRESHOLD_SEC) and (levelNum < MAX_LEVEL_TARGET)
+	local stuckMinutes = math.floor(idleSec / 60)
+
 	-- Cập nhật trực tiếp lên Notepad trong game
-	updateNotepadLiveInfo(levelNum, currentRace, raceTier, pullLever)
+	updateNotepadLiveInfo(levelNum, seaNum, currentRace, raceTier, v4Gear, pullLever, isStuck, stuckMinutes)
 
 	local rawDfData = tostring(getDataValue("DevilFruit") or "")
 	local dfSource = "none"
@@ -1651,12 +2344,9 @@ local function pushStatus()
 		dfSource = "data:" .. rawDfData
 	end
 
-	if equippedFruit == "" then
-		local toolFruit, toolSrc = getEquippedFruitFromTools()
-		if toolFruit ~= "" then
-			equippedFruit = toolFruit
-			dfSource = toolSrc .. ":" .. toolFruit
-		end
+	if equippedFruit == "" and loadout.fruit ~= "" then
+		equippedFruit = loadout.fruit
+		dfSource = loadout.fruitSource .. ":" .. loadout.fruit
 	end
 
 	if equippedFruit == "" and invInfo.equippedFruit ~= "" then
@@ -1668,39 +2358,42 @@ local function pushStatus()
 		equippedFruit = "-"
 	end
 
-	local bountyVal = 0
-	pcall(function()
-		local ls = LocalPlayer:FindFirstChild("leaderstats")
-		local bh = ls and ls:FindFirstChild("Bounty/Honor")
-		if bh then
-			bountyVal = tonumber(bh.Value) or 0
-		end
-	end)
-
-	local toolsList = listPlayerTools()
-	local toolsDbg = #toolsList > 0 and table.concat(toolsList, ",") or "none"
+	local toolsDbg = #loadout.tools > 0 and table.concat(loadout.tools, ",") or "none"
 
 	local fullDebug = string.format(
-		"%s | df=%s | %s | gh=%s | ui=%s | tools=%s",
-		invInfo.debugText, dfSource, raceDbg, tostring(ghDbg), tostring(notepadStatusDbg), toolsDbg
+		"%s | sea=%d | df=%s(m=%d) | %s | gh=%s | sang=%s | ui=%s | tools=%s",
+		invInfo.debugText, seaNum, dfSource, loadout.fruitMastery, raceDbg, tostring(ghDbg), tostring(sangDbg), tostring(notepadStatusDbg), toolsDbg
 	)
 
 	local payload = {
 		userId = LocalPlayer.UserId,
 		username = LocalPlayer.Name,
 		level = levelNum,
-		beli = tonumber(getDataValue("Beli") or 0) or 0,
-		fragments = tonumber(getDataValue("Fragments") or 0) or 0,
+		sea = seaNum,
+		beli = beliNum,
+		fragments = fragNum,
 		bounty = bountyVal,
 		race = currentRace,
 		raceTier = raceTier,
+		v4Gear = v4Gear,
 		devilFruit = equippedFruit,
+		fruitMastery = loadout.fruitMastery,
+		equippedMelee = loadout.melee ~= "" and loadout.melee or "-",
+		meleeMastery = loadout.meleeMastery,
+		equippedSword = loadout.sword ~= "" and loadout.sword or "-",
+		swordMastery = loadout.swordMastery,
+		equippedGun = loadout.gun ~= "" and loadout.gun or "-",
+		gunMastery = loadout.gunMastery,
 		godhuman = hasGodhuman,
+		sanguineArt = hasSanguineArt,
 		pullLever = pullLever,
+		stuck = isStuck,
+		stuckMinutes = stuckMinutes,
+		lastProgressAt = lastProgressTime,
 		invDebug = fullDebug,
 		status = "Online",
-		uptime = os.time() - startTime,
-		lastSeen = os.time()
+		uptime = nowTs - startTime,
+		lastSeen = nowTs
 	}
 
 	if avatarUrl ~= "" then
@@ -1711,24 +2404,48 @@ local function pushStatus()
 		payload.fruits = invInfo.fruits
 		payload.mythicalCount = invInfo.mythicalCount
 		payload.legendaryCount = invInfo.legendaryCount
+		payload.materials = invInfo.materials
+		payload.scrolls = invInfo.scrolls
+		payload.mythicalScrolls = invInfo.mythicalScrolls
+		payload.legendaryScrolls = invInfo.legendaryScrolls
+		payload.totalScrolls = invInfo.totalScrolls
+		payload.gamepasses = invInfo.gamepasses
+		payload.permFruits = invInfo.permFruits
 		payload.cdk = invInfo.cdk
 		payload.soulGuitar = invInfo.soulGuitar
 		payload.mirrorFractal = invInfo.mirrorFractal
 		payload.valkyrieHelm = invInfo.valkyrieHelm
+		payload.sharkAnchor = invInfo.sharkAnchor
+		payload.ttk = invInfo.ttk
+		payload.hallowScythe = invInfo.hallowScythe
+		payload.dragonheart = invInfo.dragonheart
+		payload.dragonstorm = invInfo.dragonstorm
+		payload.darkBlade = invInfo.darkBlade
 	else
 		if invInfo.cdk then payload.cdk = true end
 		if invInfo.soulGuitar then payload.soulGuitar = true end
 		if invInfo.mirrorFractal then payload.mirrorFractal = true end
 		if invInfo.valkyrieHelm then payload.valkyrieHelm = true end
+		if invInfo.sharkAnchor then payload.sharkAnchor = true end
+		if invInfo.ttk then payload.ttk = true end
+		if invInfo.hallowScythe then payload.hallowScythe = true end
+		if invInfo.dragonheart then payload.dragonheart = true end
+		if invInfo.dragonstorm then payload.dragonstorm = true end
+		if invInfo.darkBlade then payload.darkBlade = true end
+		if #invInfo.gamepasses > 0 then payload.gamepasses = invInfo.gamepasses end
+		if #invInfo.permFruits > 0 then payload.permFruits = invInfo.permFruits end
 	end
+
+	latestSnapshot = payload
 
 	patchJson(baseUrl .. ".json", payload)
 
-	-- Đồng bộ và tự xóa sạch nhánh raceV3 / raceV4 cũ (kể cả dạng mảng cũ) bằng PATCH
 	if currentRace ~= "-" then
 		syncRaceNode(baseUrl, "raceV3", currentRace, hasV3)
 		syncRaceNode(baseUrl, "raceV4", currentRace, hasV4)
 	end
+
+	pcall(processDiscordAlerts, payload, invInfo.mythicalMap, isStuck, stuckMinutes)
 end
 
 pushStatusRef = pushStatus
