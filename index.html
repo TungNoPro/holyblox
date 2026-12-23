@@ -639,6 +639,30 @@
 
     .edit-btn:hover { background: var(--blue); color: #fff; }
 
+    .del-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.12);
+      color: #f87171;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .del-btn:hover {
+      background: var(--red);
+      border-color: var(--red);
+      color: #ffffff;
+    }
+
+    .del-btn:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -895,6 +919,7 @@
             <th><span class="th-with-icon"><img class="th-icon" data-icon="legendary" alt="" />Fruits</span></th>
             <th>Note</th>
             <th>Last seen</th>
+            <th>Xóa</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -1289,7 +1314,7 @@
       return `<span class="status-pill ${yesClass}"><img src="${ICONS[iconKey]}" alt="" />${esc(yesText)}</span>`;
     };
 
-    const renderRaceDropdown = (userId, tierKey, tierLabel, races) => {
+    const renderRaceDropdown = (fbKey, tierKey, tierLabel, races) => {
       const hasAny = races.length > 0;
       const summary = races.length === 1
         ? `${tierLabel} (1): ${races[0]}`
@@ -1304,7 +1329,7 @@
       return `
         <div class="inline-dd-wrap">
           ${selectHtml}
-          <button class="mini-edit-btn race-edit-btn" type="button" title="Tick thêm các tộc ${tierLabel} đã mở" data-uid="${esc(userId)}" data-tier="${esc(tierKey)}" data-races="${esc(races.join(","))}">✎</button>
+          <button class="mini-edit-btn race-edit-btn" type="button" title="Tick thêm các tộc ${tierLabel} đã mở" data-fbkey="${esc(fbKey)}" data-tier="${esc(tierKey)}" data-races="${esc(races.join(","))}">✎</button>
         </div>
       `;
     };
@@ -1357,13 +1382,13 @@
       } catch (e) {}
     }
 
-    async function editNote(userId, currentNote) {
-      if (!userId || userId === "?") return;
-      const updated = prompt(`Sửa note cho tài khoản ID ${userId}:`, currentNote || "");
+    async function editNote(fbKey, currentNote) {
+      if (!fbKey || fbKey === "?") return;
+      const updated = prompt(`Sửa note cho tài khoản ID ${fbKey}:`, currentNote || "");
       if (updated === null) return;
 
       try {
-        const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(userId)}.json`, {
+        const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(fbKey)}.json`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ note: updated })
@@ -1375,10 +1400,37 @@
       }
     }
 
-    function openRaceModal(userId, tierKey, currentRaces) {
-      editingRaceState = { userId, tierKey };
+    async function deleteAccount(fbKey, displayName, userId, btnEl) {
+      if (!fbKey || fbKey === "?") return;
+      const ok = confirm(`Xóa hẳn tài khoản "${displayName}" (ID: ${userId}) khỏi Firebase?\n(Lưu ý: Nếu acc vẫn đang chạy script Lua thì sẽ tự hiện lại ở lượt đồng bộ sau.)`);
+      if (!ok) return;
+
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "Đang xóa...";
+      }
+
+      try {
+        const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(fbKey)}.json`, {
+          method: "DELETE"
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        accounts = accounts.filter(acc => String(acc._fbKey || acc.userId || acc.UserId || acc.id) !== String(fbKey));
+        render();
+        await fetchData();
+      } catch (e) {
+        alert("Không xóa được tài khoản trên Firebase. Kiểm tra lại Rules (.write) hoặc kết nối mạng.");
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = "🗑 Xóa";
+        }
+      }
+    }
+
+    function openRaceModal(fbKey, tierKey, currentRaces) {
+      editingRaceState = { fbKey, tierKey };
       const label = tierKey === "raceV4" ? "V4" : "V3";
-      document.getElementById("raceModalTitle").textContent = `Các tộc đã mở ${label} (ID: ${userId})`;
+      document.getElementById("raceModalTitle").textContent = `Các tộc đã mở ${label} (ID: ${fbKey})`;
       document.getElementById("raceModalSub").textContent = `Chọn tất cả tộc đã có ${label} rồi bấm Lưu (lưu vĩnh viễn trên Firebase).`;
 
       const selectedSet = new Set(currentRaces);
@@ -1400,13 +1452,13 @@
 
     async function saveRaceModal() {
       if (!editingRaceState) return;
-      const { userId, tierKey } = editingRaceState;
+      const { fbKey, tierKey } = editingRaceState;
       const checked = [...document.querySelectorAll("#raceChecks input:checked")].map(el => el.value);
       const mapObj = {};
       checked.forEach(r => { mapObj[r] = true; });
 
       try {
-        const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(userId)}/${tierKey}.json`, {
+        const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(fbKey)}/${tierKey}.json`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(checked.length ? mapObj : null)
@@ -1498,6 +1550,7 @@
           : (lastSeenSec > 0 ? (now - lastSeenSec) <= OFFLINE_TIMEOUT_SEC : explicitStatus === "online");
 
         const userId = String(pick(raw, ["userId", "UserId", "id"], "?"));
+        const fbKey = String(raw._fbKey || userId);
         const level = Number(pick(raw, ["level", "Level"], 0) || 0);
         const beli = Number(pick(raw, ["beli", "Beli"], 0) || 0);
         const bounty = Number(pick(raw, ["bounty", "Bounty"], 0) || 0);
@@ -1568,6 +1621,7 @@
 
         return {
           ...raw,
+          fbKey,
           userId,
           rawUsername,
           displayUsername: formatUsernameDisplay(rawUsername, hideUsername),
@@ -1663,8 +1717,8 @@
           </td>
           <td style="white-space:nowrap"><strong>${esc(a.devilFruit)}</strong></td>
           <td>${renderIconPill(a.hasPullLever, "pill-lever", "pullLever", "Đã gạt", "Chưa gạt")}</td>
-          <td>${renderRaceDropdown(a.userId, "raceV3", "V3", a.v3Races)}</td>
-          <td>${renderRaceDropdown(a.userId, "raceV4", "V4", a.v4Races)}</td>
+          <td>${renderRaceDropdown(a.fbKey, "raceV3", "V3", a.v3Races)}</td>
+          <td>${renderRaceDropdown(a.fbKey, "raceV4", "V4", a.v4Races)}</td>
           <td>${renderIconPill(a.hasGodhuman, "pill-yes", "godhuman")}</td>
           <td>${renderIconPill(a.hasCdk, "pill-cdk", "cdk")}</td>
           <td>${renderIconPill(a.hasSoulGuitar, "pill-sg", "soulGuitar")}</td>
@@ -1674,10 +1728,13 @@
           <td>
             <div class="note-box">
               <span class="note-text" title="${esc(a.note)}">${esc(a.note || "-")}</span>
-              <button class="edit-btn" type="button" data-uid="${esc(a.userId)}" data-note="${esc(a.note)}">Sửa</button>
+              <button class="edit-btn" type="button" data-fbkey="${esc(a.fbKey)}" data-note="${esc(a.note)}">Sửa</button>
             </div>
           </td>
           <td style="white-space:nowrap">${fmtAgo(a.lastSeenSec)}</td>
+          <td style="white-space:nowrap">
+            <button class="del-btn" type="button" title="Xóa tài khoản này khỏi Firebase" data-fbkey="${esc(a.fbKey)}" data-name="${esc(a.displayUsername)}" data-uid="${esc(a.userId)}">🗑 Xóa</button>
+          </td>
         </tr>
       `).join("");
     }
@@ -1685,18 +1742,23 @@
     document.getElementById("tbody").addEventListener("click", (e) => {
       const noteBtn = e.target.closest(".edit-btn");
       if (noteBtn) {
-        editNote(noteBtn.dataset.uid, noteBtn.dataset.note || "");
+        editNote(noteBtn.dataset.fbkey, noteBtn.dataset.note || "");
         return;
       }
       const raceBtn = e.target.closest(".race-edit-btn");
       if (raceBtn) {
         const list = (raceBtn.dataset.races || "").split(",").filter(Boolean);
-        openRaceModal(raceBtn.dataset.uid, raceBtn.dataset.tier, list);
+        openRaceModal(raceBtn.dataset.fbkey, raceBtn.dataset.tier, list);
         return;
       }
       const dbgBtn = e.target.closest(".inv-debug-btn");
       if (dbgBtn) {
         alert("Trạng thái đọc rương đồ từ Lua:\n" + (dbgBtn.dataset.debug || "Không có dữ liệu"));
+        return;
+      }
+      const delBtn = e.target.closest(".del-btn");
+      if (delBtn) {
+        deleteAccount(delBtn.dataset.fbkey, delBtn.dataset.name || "", delBtn.dataset.uid || "", delBtn);
       }
     });
 
@@ -1712,7 +1774,11 @@
       try {
         const res = await fetch(`${FIREBASE_URL}/accounts.json?t=${Date.now()}`);
         const data = await res.json();
-        accounts = data && typeof data === "object" ? Object.values(data) : [];
+        accounts = data && typeof data === "object"
+          ? Object.entries(data)
+              .filter(([, val]) => val && typeof val === "object")
+              .map(([fbKey, val]) => ({ ...val, _fbKey: fbKey }))
+          : [];
         document.getElementById("lastRefresh").textContent =
           `Cập nhật lúc: ${new Date().toLocaleTimeString("vi-VN")} • Tự động làm mới mỗi 15s`;
         render();
