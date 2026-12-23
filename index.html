@@ -3,64 +3,551 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blox Fleet Dashboard</title>
+  <title>Blox Fleet Metrics</title>
   <style>
     :root {
-      --bg: #0f1014;
-      --card: #181a20;
-      --border: #272a34;
+      --bg: #0a0c11;
+      --card: #13161f;
+      --card-2: #181c27;
+      --border: #242938;
       --text: #f3f4f6;
       --muted: #9ca3af;
       --green: #22c55e;
       --red: #ef4444;
-      --accent: #3b82f6;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --cyan: #06b6d4;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
-    .container { max-width: 1200px; margin: 0 auto; }
-    h1 { margin: 0 0 6px; font-size: 24px; }
-    .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
-    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
-    .card .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .card .value { font-size: 22px; font-weight: 700; margin-top: 6px; }
-    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 0%, #171d31 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .particle {
+      position: absolute;
+      bottom: -20px;
+      border-radius: 50%;
+      background: rgba(96, 165, 250, 0.35);
+      box-shadow: 0 0 10px rgba(96, 165, 250, 0.45);
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) translateX(0) scale(0.8); opacity: 0; }
+      15% { opacity: 0.75; }
+      85% { opacity: 0.55; }
+      100% { transform: translateY(-110vh) translateX(24px) scale(1.1); opacity: 0; }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1680px;
+      margin: 0 auto;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .bf-brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: #1b2030;
+      flex-shrink: 0;
+    }
+
+    .header-tag {
+      color: #f97316;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    h1 { margin: 0; font-size: 26px; font-weight: 800; }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+    .fleet-banner {
+      background: linear-gradient(90deg, rgba(19, 22, 31, 0.96), rgba(24, 30, 44, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .fleet-banner .label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .fleet-banner .big-num { font-size: 32px; font-weight: 800; margin-top: 4px; }
+    .reporting-pill { color: #34d399; font-size: 13px; font-weight: 600; }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .metric-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--accent-line, var(--blue));
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .metric-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--accent-line, var(--text));
+    }
+
+    .metric-value { font-size: 26px; font-weight: 800; margin: 8px 0 4px; }
+    .metric-sub { font-size: 12px; color: var(--muted); }
+
+    .accounts-heading { margin: 0 0 12px; font-size: 20px; font-weight: 800; }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
     input[type="text"] {
-      flex: 1; min-width: 220px; padding: 9px 12px; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
     }
+
     .btn {
-      padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--card); color: var(--text); cursor: pointer; font-size: 13px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
-    .btn.active { background: var(--accent); border-color: var(--accent); }
-    .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; }
+
+    .btn:hover { border-color: #4b5563; }
+    .btn.active { background: var(--blue); border-color: var(--blue); }
+
+    .btn.refresh-btn {
+      background: #1a2438;
+      border-color: #2c3e5e;
+      color: #93c5fd;
+    }
+
+    .btn.refresh-btn:hover {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
+    .toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-wrap input { display: none; }
+
+    .toggle-pill {
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      background: #374151;
+      position: relative;
+      transition: background 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .toggle-pill::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.18s ease;
+    }
+
+    .toggle-wrap input:checked + .toggle-pill { background: var(--green); }
+    .toggle-wrap input:checked + .toggle-pill::after { transform: translateX(16px); }
+
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
-    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
-    .on { background: rgba(34, 197, 94, 0.15); color: var(--green); }
-    .off { background: rgba(239, 68, 68, 0.15); color: var(--red); }
+
+    th, td {
+      padding: 11px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      background: var(--card-2);
+      white-space: nowrap;
+    }
+
+    .sub-th {
+      font-size: 10px;
+      color: #6b7280;
+      text-transform: none;
+      margin-top: 3px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .acc-cell { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .avatar-wrap { position: relative; width: 42px; height: 42px; flex-shrink: 0; }
+    .avatar-img {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: #1b2030;
+    }
+
+    .fruit-badge-icon {
+      position: absolute;
+      right: -4px;
+      bottom: -4px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--card);
+      background: #1e293b;
+    }
+
+    .stat-group { display: flex; gap: 12px; flex-wrap: nowrap; align-items: center; white-space: nowrap; }
+    .stat-item { display: flex; flex-direction: column; gap: 2px; }
+    .stat-k { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .stat-v { font-size: 12px; font-weight: 700; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .on { background: rgba(34, 197, 94, 0.16); color: var(--green); }
+    .off { background: rgba(239, 68, 68, 0.16); color: var(--red); }
+
+    .yes-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      font-weight: 700;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .lever-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(6, 182, 212, 0.16);
+      color: #22d3ee;
+      font-weight: 700;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .no-txt { color: #6b7280; font-size: 12px; white-space: nowrap; }
+
+    select.fruit-select, select.race-select {
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    select.fruit-select { min-width: 155px; max-width: 210px; }
+    select.fruit-select.has-items { border-color: #3b4f78; color: #e2e8f0; }
+    select.race-select { min-width: 124px; max-width: 155px; }
+    select.race-select.has-items { border-color: #2f4368; color: #93c5fd; }
+
+    .inline-dd-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-edit-btn {
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #1b2232;
+      color: #9ca3af;
+      font-size: 11px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .mini-edit-btn:hover {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .note-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 170px;
+    }
+
+    .note-text {
+      color: #e5e7eb;
+      font-size: 12px;
+      max-width: 135px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .edit-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #1f2536;
+      color: #93c5fd;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .edit-btn:hover { background: var(--blue); color: #fff; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .modal-title {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-sub {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 14px;
+    }
+
+    .race-checks {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .race-check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>Fleet Metrics & Đơn Cày Thuê</h1>
-    <div class="subtitle" id="lastRefresh">Đang tải dữ liệu...</div>
+  <div class="particles" id="particles"></div>
 
-    <div class="metrics">
-      <div class="card"><div class="label">Online / Total</div><div class="value" id="mOnline">0/0</div></div>
-      <div class="card"><div class="label">Avg Level</div><div class="value" id="mAvgLv">0</div></div>
-      <div class="card"><div class="label">Max Level</div><div class="value" id="mMaxLv">0</div></div>
-      <div class="card"><div class="label">Total Beli</div><div class="value" id="mBeli">0</div></div>
-      <div class="card"><div class="label">Total Fragments</div><div class="value" id="mFrag">0</div></div>
+  <div class="container">
+    <div class="header-row">
+      <img id="bfBrandIcon" class="bf-brand-icon" alt="Blox Fruits" />
+      <div>
+        <div class="header-tag"># Metrics</div>
+        <h1>Fleet metrics</h1>
+        <div class="subtitle" id="lastRefresh">Đang kết nối dữ liệu từ Firebase...</div>
+      </div>
     </div>
 
+    <div class="fleet-banner">
+      <div>
+        <div class="label">Online / Total</div>
+        <div class="big-num" id="mOnline">0/0</div>
+      </div>
+      <div class="reporting-pill">● reporting now</div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-card" style="--accent-line: #38bdf8;">
+        <div class="metric-title">Avg level</div>
+        <div class="metric-value" id="mAvgLv">0</div>
+        <div class="metric-sub">per account</div>
+      </div>
+      <div class="metric-card" style="--accent-line: #f59e0b;">
+        <div class="metric-title">Max level</div>
+        <div class="metric-value" id="mMaxLv">0</div>
+        <div class="metric-sub">highest in fleet</div>
+      </div>
+      <div class="metric-card" style="--accent-line: #22c55e;">
+        <div class="metric-title">Total beli</div>
+        <div class="metric-value" id="mBeli">0</div>
+        <div class="metric-sub">across fleet</div>
+      </div>
+      <div class="metric-card" style="--accent-line: #f97316;">
+        <div class="metric-title">Total bounty</div>
+        <div class="metric-value" id="mBounty">0</div>
+        <div class="metric-sub">bounty / honor</div>
+      </div>
+      <div class="metric-card" style="--accent-line: #c084fc;">
+        <div class="metric-title">Total fragments</div>
+        <div class="metric-value" id="mFrag">0</div>
+        <div class="metric-sub">all accounts</div>
+      </div>
+      <div class="metric-card" style="--accent-line: #f43f5e;">
+        <div class="metric-title">Mythical fruits</div>
+        <div class="metric-value" id="mMythic">0</div>
+        <div class="metric-sub">mythic+ owned</div>
+      </div>
+      <div class="metric-card" style="--accent-line: #eab308;">
+        <div class="metric-title">Legendary fruits</div>
+        <div class="metric-value" id="mLegendary">0</div>
+        <div class="metric-sub">legendary owned</div>
+      </div>
+      <div class="metric-card" style="--accent-line: #10b981;">
+        <div class="metric-title">Godhuman</div>
+        <div class="metric-value" id="mGodhuman">0</div>
+        <div class="metric-sub">accounts unlocked</div>
+      </div>
+      <div class="metric-card" style="--accent-line: #06b6d4;">
+        <div class="metric-title">Pull Lever</div>
+        <div class="metric-value" id="mLever">0</div>
+        <div class="metric-sub">lever pulled</div>
+      </div>
+      <div class="metric-card" style="--accent-line: #60a5fa;">
+        <div class="metric-title">Race V3</div>
+        <div class="metric-value" id="mV3">0</div>
+        <div class="metric-sub" id="mV3Sub">0 acc đã mở V3</div>
+      </div>
+      <div class="metric-card" style="--accent-line: #8b5cf6;">
+        <div class="metric-title">Race V4</div>
+        <div class="metric-value" id="mV4">0</div>
+        <div class="metric-sub" id="mV4Sub">0 acc đã mở V4</div>
+      </div>
+    </div>
+
+    <h2 class="accounts-heading">Accounts</h2>
+
     <div class="toolbar">
-      <input type="text" id="searchInput" placeholder="Tìm theo UserId, tên acc hoặc note..." />
+      <input type="text" id="searchInput" placeholder="Tìm theo tên acc, ID, tộc, fruit, gạt cần, soul guitar, mảnh gương, mũ valkyrie..." />
       <button class="btn active" data-filter="all">All</button>
       <button class="btn" data-filter="on">On</button>
       <button class="btn" data-filter="off">Off</button>
+      <label class="toggle-wrap" title="Bật/tắt ẩn tên tài khoản thành ***">
+        <input type="checkbox" id="hideUsernameToggle" />
+        <span class="toggle-pill"></span>
+        <span>Hide Username (***)</span>
+      </label>
+      <button class="btn refresh-btn" id="manualRefreshBtn" type="button">↻ Refresh</button>
     </div>
 
     <div class="table-wrap">
@@ -70,11 +557,21 @@
             <th>Account</th>
             <th>Status</th>
             <th>Level</th>
-            <th>Beli</th>
-            <th>Fragments</th>
-            <th>Bounty</th>
-            <th>Note / Đơn</th>
-            <th>Last Seen</th>
+            <th>
+              <div>Details</div>
+              <div class="sub-th"><span>Frags</span><span>Beli</span><span>Race</span></div>
+            </th>
+            <th>Devil Fruit</th>
+            <th>Gạt cần V4</th>
+            <th>Tộc V3</th>
+            <th>Tộc V4</th>
+            <th>Godhuman</th>
+            <th>Soul Guitar</th>
+            <th>Mảnh gương</th>
+            <th>Mũ Valkyrie</th>
+            <th>Fruits</th>
+            <th>Note</th>
+            <th>Last seen</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -82,80 +579,562 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="raceModal">
+    <div class="modal-box">
+      <h3 class="modal-title" id="raceModalTitle">Chỉnh danh sách tộc</h3>
+      <div class="modal-sub" id="raceModalSub">Tick các tộc đã mở để lưu lên Firebase</div>
+      <div class="race-checks" id="raceChecks"></div>
+      <div class="modal-actions">
+        <button class="btn" type="button" id="raceModalCancel">Hủy</button>
+        <button class="btn active" type="button" id="raceModalSave">Lưu</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    // THAY BẰNG FIREBASE DATABASE URL CỦA BẠN
-    const FIREBASE_URL = "https://ten-project-cua-ban-default-rtdb.asia-southeast1.firebasedatabase.app";
-    const OFFLINE_TIMEOUT_SEC = 180; // Quá 3 phút không cập nhật -> coi như Offline
+    const FIREBASE_URL = "https://blox-status-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const OFFLINE_TIMEOUT_SEC = 180;
+    const ALL_RACES = ["Human", "Shark", "Angel", "Rabbit", "Cyborg", "Ghoul", "Draco"];
+
+    const MYTHICAL_LIST = ["dragon", "kitsune", "yeti", "leopard", "gas", "spirit", "control", "venom", "shadow", "dough", "t-rex", "trex", "mammoth", "gravity"];
+    const LEGENDARY_LIST = ["portal", "buddha", "rumble", "blizzard", "phoenix", "sound", "spider", "love", "pain", "quake", "creation"];
+
+    const NON_FRUIT_WEAPONS = [
+      "combat", "dark step", "electric", "water kung fu", "dragon breath",
+      "superhuman", "death step", "sharkman karate", "electric claw", "dragon talon",
+      "godhuman", "sanguine art", "dragonheart", "dragonstorm", "soul guitar", "skull guitar",
+      "cursed dual katana", "true triple katana", "shark anchor", "dark blade", "spikey trident"
+    ];
+
+    const BF_FRUIT_ICON = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fb923c"/>
+            <stop offset="100%" stop-color="#dc2626"/>
+          </linearGradient>
+        </defs>
+        <rect width="48" height="48" rx="12" fill="#181c29"/>
+        <path d="M24 12c3-5 8-5 10-2-4 1-6 3-8 6-2-3-4-5-8-6 2-3 7-3 10 2z" fill="#22c55e"/>
+        <circle cx="24" cy="28" r="12" fill="url(#g1)"/>
+        <path d="M24 16c-4 4-4 20 0 24M15 24c5 2 13 2 18 0" stroke="#fef08a" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>
+    `);
+
+    const AVATAR_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+        <rect width="48" height="48" rx="10" fill="#1e2436"/>
+        <circle cx="24" cy="19" r="8" fill="#64748b"/>
+        <path d="M10 40c2-7 8-11 14-11s12 4 14 11" fill="#475569"/>
+      </svg>
+    `);
+
+    document.getElementById("bfBrandIcon").src = BF_FRUIT_ICON;
 
     let accounts = [];
     let currentFilter = "all";
+    let hideUsername = false;
+    const avatarCache = {};
+    const avatarRequested = new Set();
+    let editingRaceState = null;
+
+    (function createParticles() {
+      const wrap = document.getElementById("particles");
+      for (let i = 0; i < 24; i++) {
+        const dot = document.createElement("span");
+        dot.className = "particle";
+        const size = 3 + Math.random() * 5;
+        dot.style.width = `${size}px`;
+        dot.style.height = `${size}px`;
+        dot.style.left = `${Math.random() * 100}%`;
+        dot.style.animationDuration = `${9 + Math.random() * 12}s`;
+        dot.style.animationDelay = `${-Math.random() * 15}s`;
+        wrap.appendChild(dot);
+      }
+    })();
+
+    const esc = (str) => String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+    const pick = (obj, keys, fallback) => {
+      for (const k of keys) {
+        if (obj && obj[k] !== undefined && obj[k] !== null && obj[k] !== "") {
+          return obj[k];
+        }
+      }
+      return fallback;
+    };
+
+    const toList = (val) => {
+      if (Array.isArray(val)) return val.filter(Boolean).map(String);
+      if (val && typeof val === "object") {
+        return Object.entries(val)
+          .filter(([, v]) => Boolean(v))
+          .map(([k, v]) => {
+            if (typeof v === "string") return v;
+            if (typeof v === "number" && v > 1 && isNaN(Number(k))) return `${k} x${v}`;
+            return k;
+          });
+      }
+      if (typeof val === "string" && val.trim() !== "") {
+        return val.split(",").map(s => s.trim()).filter(Boolean);
+      }
+      return [];
+    };
+
+    const normalizeRaceList = (rawList) => {
+      const alias = { mink: "Rabbit", fishman: "Shark", skypiea: "Angel" };
+      const set = new Set();
+      for (const r of rawList) {
+        const t = String(r || "").trim();
+        if (!t || t === "-") continue;
+        set.add(alias[t.toLowerCase()] || t);
+      }
+      return [...set];
+    };
+
+    const sanitizeFruits = (rawList) => {
+      const seen = new Set();
+      const out = [];
+      for (const item of rawList) {
+        const label = String(item || "").trim();
+        if (!label) continue;
+        const low = label.toLowerCase();
+        if (NON_FRUIT_WEAPONS.some(w => low.includes(w))) continue;
+        if (!seen.has(label)) {
+          seen.add(label);
+          out.push(label);
+        }
+      }
+      return out;
+    };
+
+    const extractFruitQuantity = (label) => {
+      const m = String(label || "").match(/x(\d+)\s*$/i);
+      return m ? Number(m[1]) : 1;
+    };
+
+    const countByRarity = (fruits, list) => {
+      let total = 0;
+      for (const f of fruits) {
+        const low = f.toLowerCase();
+        if (list.some(k => low.includes(k))) {
+          total += extractFruitQuantity(f);
+        }
+      }
+      return total;
+    };
+
+    const formatUsernameDisplay = (rawName, shouldMask) => {
+      const name = String(rawName || "Unknown");
+      if (!shouldMask) return name;
+      if (name.includes("***")) return name;
+      if (name.length <= 4) {
+        return name.length <= 2 ? name : `${name.slice(0, 1)}***${name.slice(-1)}`;
+      }
+      return `${name.slice(0, 3)}***${name.slice(-1)}`;
+    };
+
+    const isUnlocked = (val) => {
+      if (typeof val === "boolean") return val;
+      if (typeof val === "number") return val > 0;
+      if (typeof val === "string") {
+        const s = val.trim().toLowerCase();
+        return s === "true" || s === "yes" || s === "unlocked" || s === "owned" || s === "1" || s === "đã có" || s === "đã gạt";
+      }
+      return false;
+    };
 
     const fmtNum = (n) => Number(n || 0).toLocaleString("en-US");
+
     const fmtAgo = (ts) => {
       if (!ts) return "-";
-      const diff = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+      const sec = ts > 1e12 ? Math.floor(ts / 1000) : Number(ts);
+      const diff = Math.max(0, Math.floor(Date.now() / 1000) - sec);
       if (diff < 60) return `${diff}s trước`;
       if (diff < 3600) return `${Math.floor(diff / 60)}p trước`;
       return `${Math.floor(diff / 3600)}h trước`;
     };
 
+    const renderBool = (flag) =>
+      flag ? `<span class="yes-pill">Đã có</span>` : `<span class="no-txt">Chưa</span>`;
+
+    const renderLever = (flag) =>
+      flag ? `<span class="lever-pill">Đã gạt</span>` : `<span class="no-txt">Chưa gạt</span>`;
+
+    const renderRaceDropdown = (userId, tierKey, tierLabel, races) => {
+      const hasAny = races.length > 0;
+      const summary = races.length === 1
+        ? `${tierLabel} (1): ${races[0]}`
+        : `${tierLabel} (${races.length} tộc)`;
+      const selectHtml = hasAny
+        ? `<select class="race-select has-items">
+             <option selected disabled>${esc(summary)}</option>
+             ${races.map(r => `<option value="${esc(r)}">${esc(r)} ${tierLabel}</option>`).join("")}
+           </select>`
+        : `<select class="race-select" disabled><option>${tierLabel} (0)</option></select>`;
+
+      return `
+        <div class="inline-dd-wrap">
+          ${selectHtml}
+          <button class="mini-edit-btn race-edit-btn" type="button" title="Tick thêm các tộc ${tierLabel} đã mở" data-uid="${esc(userId)}" data-tier="${esc(tierKey)}" data-races="${esc(races.join(","))}">✎</button>
+        </div>
+      `;
+    };
+
+    const renderFruitDropdown = (fruits, debugText) => {
+      const debugBtn = debugText
+        ? `<button class="mini-edit-btn inv-debug-btn" type="button" title="Xem trạng thái đọc kho từ Lua" data-debug="${esc(debugText)}">i</button>`
+        : "";
+
+      if (!fruits.length) {
+        return `
+          <div class="inline-dd-wrap">
+            <select class="fruit-select" disabled><option>Chưa có fruit</option></select>
+            ${debugBtn}
+          </div>
+        `;
+      }
+      const totalItems = fruits.reduce((sum, f) => sum + extractFruitQuantity(f), 0);
+      const headerOpt = `<option selected disabled>Rương: ${totalItems} trái (${fruits.length} loại)</option>`;
+      const options = fruits.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("");
+      return `
+        <div class="inline-dd-wrap">
+          <select class="fruit-select has-items">${headerOpt}${options}</select>
+          ${debugBtn}
+        </div>
+      `;
+    };
+
+    async function fetchMissingAvatars(userIds) {
+      const missing = [...new Set(userIds.map(String))]
+        .filter(id => /^\d+$/.test(id) && !avatarCache[id] && !avatarRequested.has(id));
+      if (!missing.length) return;
+
+      missing.forEach(id => avatarRequested.add(id));
+      try {
+        const url = `https://thumbnails.roproxy.com/v1/users/avatar-headshot?userIds=${missing.join(",")}&size=150x150&format=Png&isCircular=false`;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json && Array.isArray(json.data)) {
+          let changed = false;
+          for (const item of json.data) {
+            if (item.targetId && item.imageUrl) {
+              avatarCache[String(item.targetId)] = item.imageUrl;
+              changed = true;
+            }
+          }
+          if (changed) render();
+        }
+      } catch (e) {}
+    }
+
+    async function editNote(userId, currentNote) {
+      if (!userId || userId === "?") return;
+      const updated = prompt(`Sửa note cho tài khoản ID ${userId}:`, currentNote || "");
+      if (updated === null) return;
+
+      try {
+        const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(userId)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ note: updated })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        await fetchData();
+      } catch (e) {
+        alert("Không lưu được note lên Firebase. Kiểm tra lại Rules hoặc kết nối mạng.");
+      }
+    }
+
+    function openRaceModal(userId, tierKey, currentRaces) {
+      editingRaceState = { userId, tierKey };
+      const label = tierKey === "raceV4" ? "V4" : "V3";
+      document.getElementById("raceModalTitle").textContent = `Các tộc đã mở ${label} (ID: ${userId})`;
+      document.getElementById("raceModalSub").textContent = `Chọn tất cả tộc đã có ${label} rồi bấm Lưu (lưu vĩnh viễn trên Firebase).`;
+
+      const selectedSet = new Set(currentRaces);
+      const wrap = document.getElementById("raceChecks");
+      wrap.innerHTML = ALL_RACES.map(race => `
+        <label class="race-check-item">
+          <input type="checkbox" value="${race}" ${selectedSet.has(race) ? "checked" : ""} />
+          <span>${race}</span>
+        </label>
+      `).join("");
+
+      document.getElementById("raceModal").classList.add("open");
+    }
+
+    function closeRaceModal() {
+      editingRaceState = null;
+      document.getElementById("raceModal").classList.remove("open");
+    }
+
+    async function saveRaceModal() {
+      if (!editingRaceState) return;
+      const { userId, tierKey } = editingRaceState;
+      const checked = [...document.querySelectorAll("#raceChecks input:checked")].map(el => el.value);
+      const mapObj = {};
+      checked.forEach(r => { mapObj[r] = true; });
+
+      try {
+        const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(userId)}/${tierKey}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(checked.length ? mapObj : null)
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        closeRaceModal();
+        await fetchData();
+      } catch (e) {
+        alert("Không lưu được danh sách tộc lên Firebase.");
+      }
+    }
+
     function render() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const now = Math.floor(Date.now() / 1000);
 
-      let onlineCount = 0, totalLv = 0, maxLv = 0, totalBeli = 0, totalFrag = 0;
+      let onlineCount = 0;
+      let totalLv = 0;
+      let maxLv = 0;
+      let totalBeli = 0;
+      let totalBounty = 0;
+      let totalFrag = 0;
+      let totalMythic = 0;
+      let totalLegendary = 0;
+      let godhumanCount = 0;
+      let leverCount = 0;
+      let v3AccCount = 0;
+      let totalV3Races = 0;
+      let v4AccCount = 0;
+      let totalV4Races = 0;
 
-      const enriched = accounts.map(acc => {
-        const isOnline = acc.lastSeen && (now - acc.lastSeen) <= OFFLINE_TIMEOUT_SEC;
+      const missingAvatarIds = [];
+
+      const enriched = accounts.map(raw => {
+        const lastSeenRaw = pick(raw, ["lastSeen", "updatedAt", "timestamp"], 0);
+        const lastSeenSec = lastSeenRaw > 1e12 ? Math.floor(lastSeenRaw / 1000) : Number(lastSeenRaw || 0);
+        const explicitStatus = String(pick(raw, ["status"], "")).toLowerCase();
+        const isOnline = explicitStatus === "offline"
+          ? false
+          : (lastSeenSec > 0 ? (now - lastSeenSec) <= OFFLINE_TIMEOUT_SEC : explicitStatus === "online");
+
+        const userId = String(pick(raw, ["userId", "UserId", "id"], "?"));
+        const level = Number(pick(raw, ["level", "Level"], 0) || 0);
+        const beli = Number(pick(raw, ["beli", "Beli"], 0) || 0);
+        const bounty = Number(pick(raw, ["bounty", "Bounty"], 0) || 0);
+        const fragments = Number(pick(raw, ["fragments", "Fragments", "frag"], 0) || 0);
+
+        const fruitList = sanitizeFruits(toList(pick(raw, ["fruits", "devilFruits", "fruit"], [])));
+
+        const mythicRaw = pick(raw, ["mythicalCount", "mythicCount", "mythicalFruits", "mythicFruits"], null);
+        const legendaryRaw = pick(raw, ["legendaryCount", "legendaryFruits"], null);
+
+        const mythicCount = mythicRaw !== null
+          ? (Array.isArray(mythicRaw) || typeof mythicRaw === "object" ? sanitizeFruits(toList(mythicRaw)).length : Number(mythicRaw || 0))
+          : countByRarity(fruitList, MYTHICAL_LIST);
+
+        const legendaryCount = legendaryRaw !== null
+          ? (Array.isArray(legendaryRaw) || typeof legendaryRaw === "object" ? sanitizeFruits(toList(legendaryRaw)).length : Number(legendaryRaw || 0))
+          : countByRarity(fruitList, LEGENDARY_LIST);
+
+        const hasGodhuman = isUnlocked(pick(raw, ["godhuman", "Godhuman", "hasGodhuman"], false));
+        const hasSoulGuitar = isUnlocked(pick(raw, ["soulGuitar", "skullGuitar", "SoulGuitar", "soul_guitar"], false));
+        const hasMirrorFractal = isUnlocked(pick(raw, ["mirrorFractal", "MirrorFractal", "mirror_fractal", "manhGuong"], false));
+        const hasValkyrieHelm = isUnlocked(pick(raw, ["valkyrieHelm", "ValkyrieHelm", "valkyrie_helm", "muValkyrie"], false));
+
+        const v4Races = normalizeRaceList(toList(pick(raw, ["raceV4", "v4Races", "racesV4", "unlockedV4"], [])));
+        const v3Races = normalizeRaceList([
+          ...toList(pick(raw, ["raceV3", "v3Races", "racesV3", "unlockedV3"], [])),
+          ...v4Races
+        ]);
+
+        const hasPullLever = isUnlocked(pick(raw, ["pullLever", "PullLever", "leverPulled", "gatCan"], false)) || v4Races.length > 0;
+
+        const currentRace = String(pick(raw, ["race", "currentRace", "Race"], "-"));
+        const rawEquipped = String(pick(raw, ["devilFruit", "equippedFruit", "currentFruit", "fruitEquipped"], "-"));
+        const devilFruit = NON_FRUIT_WEAPONS.some(w => rawEquipped.toLowerCase().includes(w)) ? "-" : (rawEquipped || "-");
+
+        const rawUsername = String(pick(raw, ["username", "Username", "name"], "Unknown"));
+        const customAvatar = String(pick(raw, ["avatarUrl", "avatar", "headshot"], "") || "");
+        if (!customAvatar && !avatarCache[userId]) {
+          missingAvatarIds.push(userId);
+        }
+        const avatarSrc = customAvatar || avatarCache[userId] || AVATAR_FALLBACK;
+        const fruitIconSrc = String(pick(raw, ["fruitIcon", "devilFruitIcon", "icon"], BF_FRUIT_ICON));
+        const invDebug = String(pick(raw, ["invDebug"], "") || "");
+
         if (isOnline) onlineCount++;
-        const lv = Number(acc.level || 0);
-        totalLv += lv;
-        if (lv > maxLv) maxLv = lv;
-        totalBeli += Number(acc.beli || 0);
-        totalFrag += Number(acc.fragments || 0);
-        return { ...acc, isOnline };
+        totalLv += level;
+        if (level > maxLv) maxLv = level;
+        totalBeli += beli;
+        totalBounty += bounty;
+        totalFrag += fragments;
+        totalMythic += mythicCount;
+        totalLegendary += legendaryCount;
+        if (hasGodhuman) godhumanCount++;
+        if (hasPullLever) leverCount++;
+        if (v3Races.length > 0) {
+          v3AccCount++;
+          totalV3Races += v3Races.length;
+        }
+        if (v4Races.length > 0) {
+          v4AccCount++;
+          totalV4Races += v4Races.length;
+        }
+
+        return {
+          ...raw,
+          userId,
+          rawUsername,
+          displayUsername: formatUsernameDisplay(rawUsername, hideUsername),
+          note: String(pick(raw, ["note", "Note", "orderNote"], "") || ""),
+          isOnline,
+          level,
+          beli,
+          bounty,
+          fragments,
+          currentRace,
+          devilFruit,
+          v3Races,
+          v4Races,
+          hasPullLever,
+          hasGodhuman,
+          hasSoulGuitar,
+          hasMirrorFractal,
+          hasValkyrieHelm,
+          fruitList,
+          invDebug,
+          avatarSrc,
+          fruitIconSrc,
+          lastSeenSec
+        };
       });
 
       document.getElementById("mOnline").textContent = `${onlineCount}/${accounts.length}`;
       document.getElementById("mAvgLv").textContent = accounts.length ? Math.round(totalLv / accounts.length) : 0;
-      document.getElementById("mMaxLv").textContent = maxLv;
+      document.getElementById("mMaxLv").textContent = fmtNum(maxLv);
       document.getElementById("mBeli").textContent = fmtNum(totalBeli);
+      document.getElementById("mBounty").textContent = fmtNum(totalBounty);
       document.getElementById("mFrag").textContent = fmtNum(totalFrag);
+      document.getElementById("mMythic").textContent = fmtNum(totalMythic);
+      document.getElementById("mLegendary").textContent = fmtNum(totalLegendary);
+      document.getElementById("mGodhuman").textContent = fmtNum(godhumanCount);
+      document.getElementById("mLever").textContent = fmtNum(leverCount);
+      document.getElementById("mV3").textContent = fmtNum(totalV3Races);
+      document.getElementById("mV3Sub").textContent = `${fmtNum(v3AccCount)} acc đã mở V3`;
+      document.getElementById("mV4").textContent = fmtNum(totalV4Races);
+      document.getElementById("mV4Sub").textContent = `${fmtNum(v4AccCount)} acc đã mở V4`;
+
+      if (missingAvatarIds.length) {
+        fetchMissingAvatars(missingAvatarIds);
+      }
 
       const filtered = enriched.filter(a => {
         if (currentFilter === "on" && !a.isOnline) return false;
         if (currentFilter === "off" && a.isOnline) return false;
         if (!q) return true;
-        return String(a.userId || "").includes(q) ||
-               String(a.username || "").toLowerCase().includes(q) ||
-               String(a.note || "").toLowerCase().includes(q);
+        const blob = [
+          a.userId, a.rawUsername, a.displayUsername, a.note, a.currentRace, a.devilFruit,
+          ...a.v3Races, ...a.v4Races, ...a.fruitList,
+          a.hasPullLever ? "gạt cần pull lever" : "",
+          a.hasGodhuman ? "godhuman" : "",
+          a.hasSoulGuitar ? "soul guitar skull guitar" : "",
+          a.hasMirrorFractal ? "mirror fractal mảnh gương" : "",
+          a.hasValkyrieHelm ? "valkyrie helm mũ valkyrie" : ""
+        ].join(" ").toLowerCase();
+        return blob.includes(q);
       });
 
       const tbody = document.getElementById("tbody");
       tbody.innerHTML = filtered.map(a => `
         <tr>
-          <td><strong>${a.username || "?"}</strong><br><span style="color:#9ca3af;font-size:11px">ID: ${a.userId}</span></td>
+          <td>
+            <div class="acc-cell">
+              <div class="avatar-wrap">
+                <img class="avatar-img" src="${esc(a.avatarSrc)}" alt="avatar" onerror="this.src='${AVATAR_FALLBACK}'" />
+                <img class="fruit-badge-icon" src="${esc(a.fruitIconSrc)}" alt="bf" onerror="this.src='${BF_FRUIT_ICON}'" />
+              </div>
+              <div>
+                <strong>${esc(a.displayUsername)}</strong><br>
+                <span style="color:#9ca3af;font-size:11px">ID: ${esc(a.userId)}</span>
+              </div>
+            </div>
+          </td>
           <td><span class="badge ${a.isOnline ? "on" : "off"}">${a.isOnline ? "Online" : "Offline"}</span></td>
-          <td>${a.level || 0}</td>
-          <td>${fmtNum(a.beli)}</td>
-          <td>${fmtNum(a.fragments)}</td>
-          <td>${fmtNum(a.bounty)}</td>
-          <td>${a.note || "-"}</td>
-          <td>${fmtAgo(a.lastSeen)}</td>
+          <td><strong>${fmtNum(a.level)}</strong></td>
+          <td>
+            <div class="stat-group">
+              <div class="stat-item"><span class="stat-k">Frags</span><span class="stat-v">${fmtNum(a.fragments)}</span></div>
+              <div class="stat-item"><span class="stat-k">Beli</span><span class="stat-v">${fmtNum(a.beli)}</span></div>
+              <div class="stat-item"><span class="stat-k">Race</span><span class="stat-v">${esc(a.currentRace)}</span></div>
+            </div>
+          </td>
+          <td style="white-space:nowrap"><strong>${esc(a.devilFruit)}</strong></td>
+          <td>${renderLever(a.hasPullLever)}</td>
+          <td>${renderRaceDropdown(a.userId, "raceV3", "V3", a.v3Races)}</td>
+          <td>${renderRaceDropdown(a.userId, "raceV4", "V4", a.v4Races)}</td>
+          <td>${renderBool(a.hasGodhuman)}</td>
+          <td>${renderBool(a.hasSoulGuitar)}</td>
+          <td>${renderBool(a.hasMirrorFractal)}</td>
+          <td>${renderBool(a.hasValkyrieHelm)}</td>
+          <td>${renderFruitDropdown(a.fruitList, a.invDebug)}</td>
+          <td>
+            <div class="note-box">
+              <span class="note-text" title="${esc(a.note)}">${esc(a.note || "-")}</span>
+              <button class="edit-btn" type="button" data-uid="${esc(a.userId)}" data-note="${esc(a.note)}">Sửa</button>
+            </div>
+          </td>
+          <td style="white-space:nowrap">${fmtAgo(a.lastSeenSec)}</td>
         </tr>
       `).join("");
     }
 
+    document.getElementById("tbody").addEventListener("click", (e) => {
+      const noteBtn = e.target.closest(".edit-btn");
+      if (noteBtn) {
+        editNote(noteBtn.dataset.uid, noteBtn.dataset.note || "");
+        return;
+      }
+      const raceBtn = e.target.closest(".race-edit-btn");
+      if (raceBtn) {
+        const list = (raceBtn.dataset.races || "").split(",").filter(Boolean);
+        openRaceModal(raceBtn.dataset.uid, raceBtn.dataset.tier, list);
+        return;
+      }
+      const dbgBtn = e.target.closest(".inv-debug-btn");
+      if (dbgBtn) {
+        alert("Trạng thái đọc rương đồ từ Lua:\n" + (dbgBtn.dataset.debug || "Không có dữ liệu"));
+      }
+    });
+
+    document.getElementById("raceModalCancel").addEventListener("click", closeRaceModal);
+    document.getElementById("raceModalSave").addEventListener("click", saveRaceModal);
+    document.getElementById("raceModal").addEventListener("click", (e) => {
+      if (e.target.id === "raceModal") closeRaceModal();
+    });
+
     async function fetchData() {
+      const btn = document.getElementById("manualRefreshBtn");
+      if (btn) btn.textContent = "↻ Đang tải...";
       try {
-        const res = await fetch(`${FIREBASE_URL}/accounts.json`);
+        const res = await fetch(`${FIREBASE_URL}/accounts.json?t=${Date.now()}`);
         const data = await res.json();
-        accounts = data ? Object.values(data) : [];
+        accounts = data && typeof data === "object" ? Object.values(data) : [];
         document.getElementById("lastRefresh").textContent =
-          `Cập nhật lúc: ${new Date().toLocaleTimeString("vi-VN")} (tự làm mới mỗi 15s)`;
+          `Cập nhật lúc: ${new Date().toLocaleTimeString("vi-VN")} • Tự động làm mới mỗi 15s`;
         render();
-      } catch (e) {
-        document.getElementById("lastRefresh").textContent = "Lỗi tải dữ liệu. Kiểm tra lại FIREBASE_URL.";
+      } catch (err) {
+        document.getElementById("lastRefresh").textContent =
+          "Không đọc được Firebase. Kiểm tra lại Rules hoặc kết nối mạng.";
+      } finally {
+        if (btn) btn.textContent = "↻ Refresh";
       }
     }
 
@@ -167,6 +1146,15 @@
         currentFilter = btn.dataset.filter;
         render();
       });
+    });
+
+    document.getElementById("hideUsernameToggle").addEventListener("change", (e) => {
+      hideUsername = Boolean(e.target.checked);
+      render();
+    });
+
+    document.getElementById("manualRefreshBtn").addEventListener("click", () => {
+      fetchData();
     });
 
     fetchData();
