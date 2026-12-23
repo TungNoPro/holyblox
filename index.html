@@ -178,7 +178,6 @@
       flex-shrink: 0;
     }
 
-    /* Metric cards chống tràn số */
     .metrics-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
@@ -264,13 +263,8 @@
       text-overflow: ellipsis;
     }
 
-    .metric-value.val-md {
-      font-size: clamp(16px, 1.35vw, 20px);
-    }
-
-    .metric-value.val-sm {
-      font-size: clamp(14px, 1.15vw, 17px);
-    }
+    .metric-value.val-md { font-size: clamp(16px, 1.35vw, 20px); }
+    .metric-value.val-sm { font-size: clamp(14px, 1.15vw, 17px); }
 
     .metric-sub {
       font-size: 11.5px;
@@ -281,20 +275,30 @@
       text-overflow: ellipsis;
     }
 
-    .accounts-heading { margin: 0 0 12px; font-size: 20px; font-weight: 800; }
+    .accounts-head-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .accounts-heading { margin: 0; font-size: 20px; font-weight: 800; }
+    .filter-count { font-size: 12.5px; color: var(--muted); font-weight: 600; }
 
     .toolbar {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
       align-items: center;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     input[type="text"] {
       flex: 1;
-      min-width: 240px;
-      padding: 10px 13px;
+      min-width: 220px;
+      padding: 9px 13px;
       border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--card);
@@ -302,13 +306,24 @@
       font-size: 13px;
     }
 
-    input[type="text"]:focus {
+    input[type="text"]:focus, select.ctrl-select:focus {
       outline: none;
       border-color: #3b82f6;
     }
 
+    select.ctrl-select {
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     .btn {
-      padding: 9px 14px;
+      padding: 9px 13px;
       border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--card);
@@ -348,6 +363,72 @@
       border-color: #059669;
       color: #ffffff;
     }
+
+    /* Thanh chip lọc nhanh theo đặc trưng (CDK, Soul Guitar, Godhuman, Mảnh gương, Mũ Valkyrie, Gạt cần, Fruit) */
+    .filter-chips {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .chip-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-right: 2px;
+    }
+
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip-btn img {
+      width: 15px;
+      height: 15px;
+      border-radius: 3px;
+    }
+
+    .chip-btn:hover {
+      border-color: #475569;
+      color: #ffffff;
+    }
+
+    .chip-btn.active {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: #3b82f6;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.25);
+    }
+
+    .chip-clear {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+    }
+
+    .chip-clear.show { display: inline-flex; align-items: center; gap: 4px; }
+    .chip-clear:hover { background: var(--red); border-color: var(--red); color: #fff; }
 
     .toggle-wrap {
       display: inline-flex;
@@ -411,9 +492,7 @@
       vertical-align: middle;
     }
 
-    tbody tr:hover {
-      background: rgba(255, 255, 255, 0.02);
-    }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
 
     th {
       color: var(--muted);
@@ -423,6 +502,13 @@
       background: var(--card-2);
       white-space: nowrap;
     }
+
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    th.sortable:hover { color: #ffffff; }
 
     .th-with-icon {
       display: inline-flex;
@@ -498,6 +584,20 @@
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
+
+    .tier-tag {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      vertical-align: middle;
+    }
+
+    .tier-v1 { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
+    .tier-v3 { background: rgba(96, 165, 250, 0.18); color: #60a5fa; }
+    .tier-v4 { background: rgba(168, 85, 247, 0.22); color: #c084fc; }
 
     .badge {
       display: inline-block;
@@ -658,9 +758,13 @@
       color: #ffffff;
     }
 
-    .del-btn:disabled {
-      opacity: 0.5;
-      cursor: wait;
+    .del-btn:disabled { opacity: 0.5; cursor: wait; }
+
+    .empty-row {
+      text-align: center;
+      color: var(--muted);
+      padding: 26px 12px;
+      font-size: 13px;
     }
 
     .modal-backdrop {
@@ -711,9 +815,7 @@
 
     @media (max-width: 640px) {
       body { padding: 12px; }
-      .metrics-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
+      .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
 </head>
@@ -882,18 +984,65 @@
       </div>
     </div>
 
-    <h2 class="accounts-heading">Accounts</h2>
+    <div class="accounts-head-row">
+      <h2 class="accounts-heading">Accounts</h2>
+      <div class="filter-count" id="filterCount">Đang hiện 0 / 0 tài khoản</div>
+    </div>
 
     <div class="toolbar">
       <input type="text" id="searchInput" placeholder="Tìm theo tên acc, ID, tộc, fruit, cdk, godhuman, soul guitar, mảnh gương, mũ valkyrie, gạt cần..." />
       <button class="btn active" data-filter="all">All</button>
       <button class="btn" data-filter="on">On</button>
       <button class="btn" data-filter="off">Off</button>
+
+      <select class="ctrl-select" id="raceFilter" title="Lọc theo tộc">
+        <option value="all">Tộc: Tất cả</option>
+        <option value="Human">Human</option>
+        <option value="Shark">Shark</option>
+        <option value="Angel">Angel</option>
+        <option value="Rabbit">Rabbit</option>
+        <option value="Cyborg">Cyborg</option>
+        <option value="Ghoul">Ghoul</option>
+        <option value="Draco">Draco</option>
+      </select>
+
+      <select class="ctrl-select" id="tierFilter" title="Lọc theo bậc tộc (V2/V1 đều quy về V1)">
+        <option value="all">Bậc: Tất cả</option>
+        <option value="v4">Đã có V4</option>
+        <option value="v3">Đã có V3</option>
+        <option value="v1">Chưa V3 (V1)</option>
+      </select>
+
+      <select class="ctrl-select" id="sortSelect" title="Sắp xếp danh sách tài khoản">
+        <option value="default">Sắp xếp: Online + Level ↓</option>
+        <option value="level_desc">Level: Cao → Thấp</option>
+        <option value="level_asc">Level: Thấp → Cao</option>
+        <option value="beli_desc">Beli: Cao → Thấp</option>
+        <option value="frag_desc">Fragments: Cao → Thấp</option>
+        <option value="bounty_desc">Bounty: Cao → Thấp</option>
+        <option value="fruits_desc">Kho Fruit: Nhiều → Ít</option>
+        <option value="seen_desc">Last seen: Mới nhất</option>
+        <option value="name_asc">Tên acc: A → Z</option>
+      </select>
+
       <label class="toggle-wrap" title="Bật/tắt ẩn tên tài khoản thành ***">
         <input type="checkbox" id="hideUsernameToggle" />
         <span class="toggle-pill"></span>
         <span>Hide Username (***)</span>
       </label>
+    </div>
+
+    <div class="filter-chips" id="filterChips">
+      <span class="chip-label">Lọc nhanh:</span>
+      <button class="chip-btn" type="button" data-chip="godhuman"><img data-icon="godhuman" alt="" />Godhuman</button>
+      <button class="chip-btn" type="button" data-chip="cdk"><img data-icon="cdk" alt="" />CDK</button>
+      <button class="chip-btn" type="button" data-chip="soulGuitar"><img data-icon="soulGuitar" alt="" />Soul Guitar</button>
+      <button class="chip-btn" type="button" data-chip="mirrorFractal"><img data-icon="mirrorFractal" alt="" />Mảnh gương</button>
+      <button class="chip-btn" type="button" data-chip="valkyrieHelm"><img data-icon="valkyrieHelm" alt="" />Mũ Valkyrie</button>
+      <button class="chip-btn" type="button" data-chip="pullLever"><img data-icon="pullLever" alt="" />Đã gạt cần</button>
+      <button class="chip-btn" type="button" data-chip="mythical"><img data-icon="mythical" alt="" />Có Mythical</button>
+      <button class="chip-btn" type="button" data-chip="legendary"><img data-icon="legendary" alt="" />Có Legendary</button>
+      <button class="chip-clear" type="button" id="clearFiltersBtn">✕ Xóa lọc</button>
     </div>
 
     <div class="table-wrap">
@@ -902,7 +1051,7 @@
           <tr>
             <th>Account</th>
             <th>Status</th>
-            <th>Level</th>
+            <th class="sortable" id="thLevelSort" title="Bấm để đảo thứ tự sắp xếp Level">Level <span id="lvSortArrow">↕</span></th>
             <th>
               <div>Details</div>
               <div class="sub-th"><span>Frags</span><span>Beli</span><span>Race</span></div>
@@ -1142,8 +1291,12 @@
     });
 
     let accounts = [];
-    let lastEnriched = [];
+    let lastFiltered = [];
     let currentFilter = "all";
+    let selectedRace = "all";
+    let selectedTier = "all";
+    let currentSort = "default";
+    const activeChips = new Set();
     let hideUsername = false;
     const avatarCache = {};
     const avatarRequested = new Set();
@@ -1197,13 +1350,18 @@
       return [];
     };
 
-    const normalizeRaceList = (rawList) => {
+    const normalizeRaceName = (rawName) => {
       const alias = { mink: "Rabbit", fishman: "Shark", skypiea: "Angel" };
+      const t = String(rawName || "").trim();
+      if (!t || t === "-") return "-";
+      return alias[t.toLowerCase()] || t;
+    };
+
+    const normalizeRaceList = (rawList) => {
       const set = new Set();
       for (const r of rawList) {
-        const t = String(r || "").trim();
-        if (!t || t === "-") continue;
-        set.add(alias[t.toLowerCase()] || t);
+        const norm = normalizeRaceName(r);
+        if (norm !== "-") set.add(norm);
       }
       return [...set];
     };
@@ -1271,7 +1429,6 @@
       return fmtNum(val);
     };
 
-    // Tự co cỡ chữ nếu chuỗi số dài để không bao giờ tràn khỏi thẻ
     const setMetricVal = (elId, text, titleText) => {
       const el = document.getElementById(elId);
       if (!el) return;
@@ -1305,6 +1462,12 @@
       if (diff < 60) return `${diff}s trước`;
       if (diff < 3600) return `${Math.floor(diff / 60)}p trước`;
       return `${Math.floor(diff / 3600)}h trước`;
+    };
+
+    const renderRaceWithTier = (race, tier) => {
+      if (!race || race === "-") return "-";
+      const cls = tier === "V4" ? "tier-v4" : (tier === "V3" ? "tier-v3" : "tier-v1");
+      return `${esc(race)}<span class="tier-tag ${cls}">${esc(tier)}</span>`;
     };
 
     const renderIconPill = (flag, yesClass, iconKey, yesText = "Đã có", noText = "Chưa") => {
@@ -1472,18 +1635,18 @@
     }
 
     function exportCsv() {
-      if (!lastEnriched.length) {
+      if (!lastFiltered.length) {
         alert("Chưa có dữ liệu tài khoản để xuất.");
         return;
       }
       const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const headers = [
         "UserId", "Username", "Status", "Level", "Beli", "Fragments", "Bounty",
-        "Race", "Devil Fruit", "Pull Lever", "Race V3", "Race V4",
+        "Race", "Race Tier", "Devil Fruit", "Pull Lever", "Race V3", "Race V4",
         "Godhuman", "CDK", "Soul Guitar", "Mirror Fractal", "Valkyrie Helm",
         "Fruits", "Note"
       ];
-      const rows = lastEnriched.map(a => [
+      const rows = lastFiltered.map(a => [
         a.userId,
         a.displayUsername,
         a.isOnline ? "Online" : "Offline",
@@ -1492,6 +1655,7 @@
         a.fragments,
         a.bounty,
         a.currentRace,
+        a.raceTier,
         a.devilFruit,
         a.hasPullLever ? "Yes" : "No",
         a.v3Races.join("; "),
@@ -1514,6 +1678,24 @@
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
+    }
+
+    function updateClearButton() {
+      const hasAnyFilter =
+        currentFilter !== "all" ||
+        selectedRace !== "all" ||
+        selectedTier !== "all" ||
+        activeChips.size > 0 ||
+        document.getElementById("searchInput").value.trim() !== "";
+      document.getElementById("clearFiltersBtn").classList.toggle("show", hasAnyFilter);
+    }
+
+    function updateSortArrow() {
+      const arrow = document.getElementById("lvSortArrow");
+      if (!arrow) return;
+      if (currentSort === "level_desc") arrow.textContent = "↓";
+      else if (currentSort === "level_asc") arrow.textContent = "↑";
+      else arrow.textContent = "↕";
     }
 
     function render() {
@@ -1557,6 +1739,7 @@
         const fragments = Number(pick(raw, ["fragments", "Fragments", "frag"], 0) || 0);
 
         const fruitList = sanitizeFruits(toList(pick(raw, ["fruits", "devilFruits", "fruit"], [])));
+        const fruitTotalCount = fruitList.reduce((sum, f) => sum + extractFruitQuantity(f), 0);
 
         const mythicRaw = pick(raw, ["mythicalCount", "mythicCount", "mythicalFruits", "mythicFruits"], null);
         const legendaryRaw = pick(raw, ["legendaryCount", "legendaryFruits"], null);
@@ -1575,15 +1758,28 @@
         const hasMirrorFractal = isUnlocked(pick(raw, ["mirrorFractal", "MirrorFractal", "mirror_fractal", "manhGuong", "mf"], false));
         const hasValkyrieHelm = isUnlocked(pick(raw, ["valkyrieHelm", "ValkyrieHelm", "valkyrie_helm", "muValkyrie", "vh"], false));
 
+        const currentRace = normalizeRaceName(pick(raw, ["race", "currentRace", "Race"], "-"));
         const v4Races = normalizeRaceList(toList(pick(raw, ["raceV4", "v4Races", "racesV4", "unlockedV4"], [])));
         const v3Races = normalizeRaceList([
           ...toList(pick(raw, ["raceV3", "v3Races", "racesV3", "unlockedV3"], [])),
           ...v4Races
         ]);
 
-        const hasPullLever = isUnlocked(pick(raw, ["pullLever", "PullLever", "leverPulled", "gatCan"], false)) || v4Races.length > 0;
+        // Bậc tộc hiện tại: V4 / V3, còn V2 hay V1 đều quy về V1
+        const rawTier = String(pick(raw, ["raceTier"], "")).toUpperCase();
+        let raceTier = "V1";
+        if (rawTier === "V4" || rawTier === "V3" || rawTier === "V1") {
+          raceTier = rawTier;
+        } else if (currentRace !== "-") {
+          if (v4Races.includes(currentRace)) raceTier = "V4";
+          else if (v3Races.includes(currentRace)) raceTier = "V3";
+          else raceTier = "V1";
+        }
 
-        const currentRace = String(pick(raw, ["race", "currentRace", "Race"], "-"));
+        const rawPullLever = pick(raw, ["pullLever", "PullLever", "leverPulled", "gatCan"], null);
+        const hasNonDracoV4 = v4Races.some(r => r.toLowerCase() !== "draco");
+        const hasPullLever = rawPullLever !== null ? isUnlocked(rawPullLever) : hasNonDracoV4;
+
         const rawEquipped = String(pick(raw, ["devilFruit", "equippedFruit", "currentFruit", "fruitEquipped"], "-"));
         const devilFruit = NON_FRUIT_WEAPONS.some(w => rawEquipped.toLowerCase().includes(w)) ? "-" : (rawEquipped || "-");
 
@@ -1632,6 +1828,7 @@
           bounty,
           fragments,
           currentRace,
+          raceTier,
           devilFruit,
           v3Races,
           v4Races,
@@ -1642,14 +1839,15 @@
           hasMirrorFractal,
           hasValkyrieHelm,
           fruitList,
+          fruitTotalCount,
+          mythicCount,
+          legendaryCount,
           invDebug,
           avatarSrc,
           fruitIconSrc,
           lastSeenSec
         };
       });
-
-      lastEnriched = enriched;
 
       document.getElementById("mOnline").textContent = `${onlineCount}/${accounts.length}`;
       setMetricVal("mAvgLv", fmtNum(accounts.length ? Math.round(totalLv / accounts.length) : 0));
@@ -1674,13 +1872,43 @@
         fetchMissingAvatars(missingAvatarIds);
       }
 
+      // Lọc theo trạng thái + tộc + bậc tộc + các chip tính năng + ô tìm kiếm
       const filtered = enriched.filter(a => {
         if (currentFilter === "on" && !a.isOnline) return false;
         if (currentFilter === "off" && a.isOnline) return false;
+
+        if (selectedRace !== "all") {
+          if (selectedTier === "v4") {
+            if (!a.v4Races.includes(selectedRace)) return false;
+          } else if (selectedTier === "v3") {
+            if (!a.v3Races.includes(selectedRace)) return false;
+          } else if (selectedTier === "v1") {
+            if (a.currentRace !== selectedRace || a.raceTier !== "V1") return false;
+          } else {
+            if (a.currentRace !== selectedRace && !a.v3Races.includes(selectedRace) && !a.v4Races.includes(selectedRace)) {
+              return false;
+            }
+          }
+        } else {
+          if (selectedTier === "v4" && a.v4Races.length === 0) return false;
+          if (selectedTier === "v3" && a.v3Races.length === 0) return false;
+          if (selectedTier === "v1" && a.raceTier !== "V1") return false;
+        }
+
+        if (activeChips.has("godhuman") && !a.hasGodhuman) return false;
+        if (activeChips.has("cdk") && !a.hasCdk) return false;
+        if (activeChips.has("soulGuitar") && !a.hasSoulGuitar) return false;
+        if (activeChips.has("mirrorFractal") && !a.hasMirrorFractal) return false;
+        if (activeChips.has("valkyrieHelm") && !a.hasValkyrieHelm) return false;
+        if (activeChips.has("pullLever") && !a.hasPullLever) return false;
+        if (activeChips.has("mythical") && a.mythicCount <= 0) return false;
+        if (activeChips.has("legendary") && a.legendaryCount <= 0) return false;
+
         if (!q) return true;
         const blob = [
-          a.userId, a.rawUsername, a.displayUsername, a.note, a.currentRace, a.devilFruit,
-          ...a.v3Races, ...a.v4Races, ...a.fruitList,
+          a.userId, a.rawUsername, a.displayUsername, a.note,
+          a.currentRace, a.raceTier, `${a.currentRace} ${a.raceTier}`,
+          a.devilFruit, ...a.v3Races, ...a.v4Races, ...a.fruitList,
           a.hasPullLever ? "gạt cần pull lever" : "",
           a.hasGodhuman ? "godhuman" : "",
           a.hasCdk ? "cdk cursed dual katana" : "",
@@ -1691,7 +1919,42 @@
         return blob.includes(q);
       });
 
+      // Sắp xếp danh sách đã lọc
+      filtered.sort((a, b) => {
+        switch (currentSort) {
+          case "level_desc":
+            return (b.level - a.level) || (b.beli - a.beli);
+          case "level_asc":
+            return (a.level - b.level) || (a.beli - b.beli);
+          case "beli_desc":
+            return (b.beli - a.beli) || (b.level - a.level);
+          case "frag_desc":
+            return (b.fragments - a.fragments) || (b.level - a.level);
+          case "bounty_desc":
+            return (b.bounty - a.bounty) || (b.level - a.level);
+          case "fruits_desc":
+            return (b.fruitTotalCount - a.fruitTotalCount) || (b.mythicCount - a.mythicCount);
+          case "seen_desc":
+            return (b.lastSeenSec - a.lastSeenSec);
+          case "name_asc":
+            return a.displayUsername.localeCompare(b.displayUsername);
+          default:
+            return (Number(b.isOnline) - Number(a.isOnline)) || (b.level - a.level) || (b.lastSeenSec - a.lastSeenSec);
+        }
+      });
+
+      lastFiltered = filtered;
+      document.getElementById("filterCount").textContent =
+        `Đang hiện ${filtered.length} / ${accounts.length} tài khoản`;
+      updateClearButton();
+      updateSortArrow();
+
       const tbody = document.getElementById("tbody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="17" class="empty-row">Không có tài khoản nào khớp bộ lọc hiện tại.</td></tr>`;
+        return;
+      }
+
       tbody.innerHTML = filtered.map(a => `
         <tr>
           <td>
@@ -1712,7 +1975,7 @@
             <div class="stat-group">
               <div class="stat-item"><span class="stat-k" style="color:#c084fc">ƒ Frags</span><span class="stat-v" title="${fmtNum(a.fragments)}">${fmtNum(a.fragments)}</span></div>
               <div class="stat-item"><span class="stat-k" style="color:#4ade80">$ Beli</span><span class="stat-v" title="${fmtNum(a.beli)}">${fmtCompact(a.beli)}</span></div>
-              <div class="stat-item"><span class="stat-k">Race</span><span class="stat-v">${esc(a.currentRace)}</span></div>
+              <div class="stat-item"><span class="stat-k">Race</span><span class="stat-v">${renderRaceWithTier(a.currentRace, a.raceTier)}</span></div>
             </div>
           </td>
           <td style="white-space:nowrap"><strong>${esc(a.devilFruit)}</strong></td>
@@ -1753,7 +2016,7 @@
       }
       const dbgBtn = e.target.closest(".inv-debug-btn");
       if (dbgBtn) {
-        alert("Trạng thái đọc rương đồ từ Lua:\n" + (dbgBtn.dataset.debug || "Không có dữ liệu"));
+        alert("Trạng thái đọc dữ liệu từ Lua:\n" + (dbgBtn.dataset.debug || "Không có dữ liệu"));
         return;
       }
       const delBtn = e.target.closest(".del-btn");
@@ -1798,6 +2061,56 @@
         currentFilter = btn.dataset.filter;
         render();
       });
+    });
+
+    document.getElementById("raceFilter").addEventListener("change", (e) => {
+      selectedRace = e.target.value;
+      render();
+    });
+
+    document.getElementById("tierFilter").addEventListener("change", (e) => {
+      selectedTier = e.target.value;
+      render();
+    });
+
+    document.getElementById("sortSelect").addEventListener("change", (e) => {
+      currentSort = e.target.value;
+      render();
+    });
+
+    document.getElementById("thLevelSort").addEventListener("click", () => {
+      currentSort = currentSort === "level_desc" ? "level_asc" : "level_desc";
+      document.getElementById("sortSelect").value = currentSort;
+      render();
+    });
+
+    document.getElementById("filterChips").addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip-btn");
+      if (!chip) return;
+      const key = chip.dataset.chip;
+      if (activeChips.has(key)) {
+        activeChips.delete(key);
+        chip.classList.remove("active");
+      } else {
+        activeChips.add(key);
+        chip.classList.add("active");
+      }
+      render();
+    });
+
+    document.getElementById("clearFiltersBtn").addEventListener("click", () => {
+      currentFilter = "all";
+      selectedRace = "all";
+      selectedTier = "all";
+      activeChips.clear();
+      document.getElementById("searchInput").value = "";
+      document.getElementById("raceFilter").value = "all";
+      document.getElementById("tierFilter").value = "all";
+      document.querySelectorAll(".btn[data-filter]").forEach(b => {
+        b.classList.toggle("active", b.dataset.filter === "all");
+      });
+      document.querySelectorAll(".chip-btn").forEach(c => c.classList.remove("active"));
+      render();
     });
 
     document.getElementById("hideUsernameToggle").addEventListener("change", (e) => {
