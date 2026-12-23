@@ -5,11 +5,8 @@ local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
-LocalPlayer:WaitForChild("Data", 30)
-local Remotes = ReplicatedStorage:WaitForChild("Remotes", 20)
-local CommF = Remotes and Remotes:WaitForChild("CommF_", 15)
 
--- Dừng ngay các bản script cũ đang chạy ngầm trên cùng acc (tránh vòng lặp cũ ghi đè sai lên Firebase)
+-- Dừng ngay mọi vòng lặp bản script cũ đang chạy ngầm trên cùng tài khoản
 local env = (type(getgenv) == "function" and getgenv()) or _G
 local SESSION_ID = tostring(os.time()) .. "_" .. tostring(math.floor(os.clock() * 1000)) .. "_" .. tostring(math.random(100000, 999999))
 env.__TRACKSTAT_SESSION_ID = SESSION_ID
@@ -89,6 +86,13 @@ local RACE_ALIAS = {
 	draco = "Draco"
 }
 
+local BASE_RACES = {
+	Human = true,
+	Shark = true,
+	Angel = true,
+	Rabbit = true
+}
+
 local V3_ABILITY_BY_RACE = {
 	Human = "Last Resort",
 	Shark = "Water Body",
@@ -120,6 +124,8 @@ end
 
 local httpReq = getHttpRequest()
 local cachedAvatarUrl = ""
+local CommF = nil
+local notepadStatusDbg = "not_init"
 
 local function formatNumber(n)
 	local num = math.floor(tonumber(n) or 0)
@@ -129,6 +135,23 @@ local function formatNumber(n)
 		formatted = formatted:sub(2)
 	end
 	return formatted
+end
+
+local function getDataValue(statName)
+	local val = nil
+	pcall(function()
+		local data = LocalPlayer:FindFirstChild("Data")
+		if data and data:FindFirstChild(statName) then
+			val = data[statName].Value
+		end
+	end)
+	return val
+end
+
+local function normalizeRace(rawRace)
+	local s = tostring(rawRace or "")
+	if s == "" then return "-" end
+	return RACE_ALIAS[string.lower(s)] or s
 end
 
 local function getCommF()
@@ -203,22 +226,573 @@ local function safeInvoke(a1, a2, a3, a4)
 	return nil, false, lastErr
 end
 
-local function getDataValue(statName)
-	local val = nil
-	pcall(function()
-		local data = LocalPlayer:FindFirstChild("Data")
-		if data and data:FindFirstChild(statName) then
-			val = data[statName].Value
+local function sendRawHttp(url, method, rawBody)
+	if not httpReq then return false, nil end
+	local ok, res = pcall(function()
+		local opts = {
+			Url = url,
+			Method = method,
+			Headers = { ["Content-Type"] = "application/json" }
+		}
+		if rawBody ~= nil then
+			opts.Body = rawBody
 		end
+		return httpReq(opts)
 	end)
-	return val
+	if not ok or not res then
+		return false, nil
+	end
+	local code = tonumber(res.StatusCode or res.status_code or 200) or 200
+	return (code >= 200 and code < 300), (res.Body or res.body)
 end
 
-local function normalizeRace(rawRace)
-	local s = tostring(rawRace or "")
-	if s == "" then return "-" end
-	return RACE_ALIAS[string.lower(s)] or s
+local function patchJson(url, bodyTable)
+	return sendRawHttp(url, "PATCH", HttpService:JSONEncode(bodyTable))
 end
+
+local function fetchAccountNoteFromFirebase()
+	local myId = tostring(LocalPlayer.UserId)
+	local url = string.format("%s/accounts/%s/note.json", FIREBASE_URL, myId)
+	local ok, body = sendRawHttp(url, "GET", nil)
+	if not ok or type(body) ~= "string" or body == "" or body == "null" then
+		return ""
+	end
+	local decOk, val = pcall(function()
+		return HttpService:JSONDecode(body)
+	end)
+	if decOk and type(val) == "string" then
+		return val
+	end
+	return ""
+end
+
+local function saveAccountNoteToFirebase(noteText)
+	local myId = tostring(LocalPlayer.UserId)
+	local url = string.format("%s/accounts/%s.json", FIREBASE_URL, myId)
+	return patchJson(url, { note = tostring(noteText or "") })
+end
+
+-- Đọc bảng tộc V3/V4 hiện có trên Firebase (xử lý được cả dạng mảng cũ ["Human"] lẫn object {"Human":true})
+local function fetchExistingRaceSet(nodeUrl)
+	local set = {}
+	local ok, body = sendRawHttp(nodeUrl, "GET", nil)
+	if not ok or type(body) ~= "string" or body == "" or body == "null" then
+		return set
+	end
+	local decOk, decoded = pcall(function()
+		return HttpService:JSONDecode(body)
+	end)
+	if not decOk or type(decoded) ~= "table" then
+		return set
+	end
+	for k, v in pairs(decoded) do
+		if type(v) == "string" and v ~= "" then
+			local norm = normalizeRace(v)
+			if norm ~= "-" then set[norm] = true end
+		elseif type(k) == "string" and v == true then
+			local norm = normalizeRace(k)
+			if norm ~= "-" then set[norm] = true end
+		end
+	end
+	return set
+end
+
+-- Cập nhật nhánh raceV3 / raceV4 chỉ dùng PATCH lên /accounts/{id}.json (xóa sạch cả dữ liệu dạng mảng cũ, không cần DELETE/PUT)
+local function syncRaceNode(baseUrl, fieldName, currentRace, unlocked)
+	if currentRace == "-" then return end
+	local set = fetchExistingRaceSet(string.format("%s/%s.json", baseUrl, fieldName))
+	if unlocked then
+		set[currentRace] = true
+	else
+		set[currentRace] = nil
+	end
+
+	local hasAny = next(set) ~= nil
+	if hasAny then
+		patchJson(baseUrl .. ".json", { [fieldName] = set })
+	else
+		sendRawHttp(baseUrl .. ".json", "PATCH", string.format('{"%s":null}', fieldName))
+	end
+end
+
+-- =========================================================================
+-- NOTEPAD UI RIÊNG CHO TỪNG ACC (Hiện ngay lập tức, tương thích PC & Redfinger)
+-- =========================================================================
+local notepadRefs = nil
+local pushStatusRef = nil
+
+local function destroyOldNotepads()
+	local places = {}
+	pcall(function()
+		local pg = LocalPlayer:FindFirstChild("PlayerGui")
+		if pg then table.insert(places, pg) end
+	end)
+	if type(gethui) == "function" then
+		pcall(function()
+			local hui = gethui()
+			if hui then table.insert(places, hui) end
+		end)
+	end
+	pcall(function() table.insert(places, CoreGui) end)
+	for _, parent in ipairs(places) do
+		pcall(function()
+			local old = parent:FindFirstChild("TrackStatNotepadGui")
+			if old then old:Destroy() end
+		end)
+	end
+end
+
+-- Gắn ScreenGui an toàn từng cấp: ưu tiên PlayerGui (mở bàn phím mobile/Redfinger ổn định nhất) -> gethui -> CoreGui
+local function mountScreenGui(sg)
+	local pg = LocalPlayer:FindFirstChild("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 10)
+	if pg then
+		local ok = pcall(function()
+			sg.Parent = pg
+		end)
+		if ok and sg.Parent == pg then
+			return "PlayerGui"
+		end
+	end
+
+	if type(gethui) == "function" then
+		local okH, hui = pcall(gethui)
+		if okH and hui then
+			local ok = pcall(function()
+				sg.Parent = hui
+			end)
+			if ok and sg.Parent == hui then
+				return "gethui"
+			end
+		end
+	end
+
+	local okC = pcall(function()
+		sg.Parent = CoreGui
+	end)
+	if okC and sg.Parent == CoreGui then
+		return "CoreGui"
+	end
+
+	return "mount_failed"
+end
+
+local function updateNotepadLiveInfo(levelVal, raceText, tierText, leverBool)
+	if not notepadRefs then return end
+	pcall(function()
+		if notepadRefs.levelLabel then
+			notepadRefs.levelLabel.Text = "Lv. " .. formatNumber(levelVal)
+		end
+		if notepadRefs.miniBtn then
+			notepadRefs.miniBtn.Text = string.format("Note | %s • Lv.%s", LocalPlayer.Name, formatNumber(levelVal))
+		end
+		if notepadRefs.metaLabel and raceText then
+			local leverTxt = leverBool and "Da gat" or "Chua gat"
+			notepadRefs.metaLabel.Text = string.format("Race: %s (%s) • Gat can: %s", tostring(raceText), tostring(tierText or "V1"), leverTxt)
+		end
+	end)
+end
+
+local function createAccountNotepad()
+	destroyOldNotepads()
+
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "TrackStatNotepadGui"
+	sg.ResetOnSpawn = false
+	sg.IgnoreGuiInset = true
+	sg.DisplayOrder = 999999
+	sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+	local mountedWhere = mountScreenGui(sg)
+	notepadStatusDbg = mountedWhere
+	if mountedWhere == "mount_failed" then
+		pcall(function() sg:Destroy() end)
+		return
+	end
+
+	local main = Instance.new("Frame")
+	main.Name = "MainFrame"
+	main.Size = UDim2.new(0, 285, 0, 232)
+	main.Position = UDim2.new(0, 14, 0, 68)
+	main.BackgroundColor3 = Color3.fromRGB(16, 19, 27)
+	main.BorderSizePixel = 0
+	main.Active = true
+	main.Parent = sg
+
+	local mainCorner = Instance.new("UICorner")
+	mainCorner.CornerRadius = UDim.new(0, 12)
+	mainCorner.Parent = main
+
+	local mainStroke = Instance.new("UIStroke")
+	mainStroke.Color = Color3.fromRGB(59, 130, 246)
+	mainStroke.Thickness = 1.4
+	mainStroke.Parent = main
+
+	-- Header kéo thả
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.Size = UDim2.new(1, 0, 0, 32)
+	header.BackgroundColor3 = Color3.fromRGB(22, 26, 38)
+	header.BorderSizePixel = 0
+	header.Parent = main
+
+	local headerCorner = Instance.new("UICorner")
+	headerCorner.CornerRadius = UDim.new(0, 12)
+	headerCorner.Parent = header
+
+	local headerMask = Instance.new("Frame")
+	headerMask.Size = UDim2.new(1, 0, 0, 10)
+	headerMask.Position = UDim2.new(0, 0, 1, -10)
+	headerMask.BackgroundColor3 = Color3.fromRGB(22, 26, 38)
+	headerMask.BorderSizePixel = 0
+	headerMask.Parent = header
+
+	local titleLbl = Instance.new("TextLabel")
+	titleLbl.Size = UDim2.new(1, -72, 1, 0)
+	titleLbl.Position = UDim2.new(0, 10, 0, 0)
+	titleLbl.BackgroundTransparency = 1
+	titleLbl.Text = "TrackStat Notepad"
+	titleLbl.TextColor3 = Color3.fromRGB(243, 244, 246)
+	titleLbl.Font = Enum.Font.GothamBold
+	titleLbl.TextSize = 13
+	titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+	titleLbl.Parent = header
+
+	local minBtn = Instance.new("TextButton")
+	minBtn.Size = UDim2.new(0, 26, 0, 22)
+	minBtn.Position = UDim2.new(1, -58, 0.5, -11)
+	minBtn.BackgroundColor3 = Color3.fromRGB(34, 42, 62)
+	minBtn.Text = "-"
+	minBtn.TextColor3 = Color3.fromRGB(203, 213, 225)
+	minBtn.Font = Enum.Font.GothamBold
+	minBtn.TextSize = 14
+	minBtn.BorderSizePixel = 0
+	minBtn.Parent = header
+	local minCorner = Instance.new("UICorner")
+	minCorner.CornerRadius = UDim.new(0, 6)
+	minCorner.Parent = minBtn
+
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Size = UDim2.new(0, 26, 0, 22)
+	closeBtn.Position = UDim2.new(1, -28, 0.5, -11)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(70, 28, 34)
+	closeBtn.Text = "X"
+	closeBtn.TextColor3 = Color3.fromRGB(252, 165, 165)
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 12
+	closeBtn.BorderSizePixel = 0
+	closeBtn.Parent = header
+	local closeCorner = Instance.new("UICorner")
+	closeCorner.CornerRadius = UDim.new(0, 6)
+	closeCorner.Parent = closeBtn
+
+	-- Thanh nhỏ khi thu gọn
+	local miniBtn = Instance.new("TextButton")
+	miniBtn.Name = "MiniToggle"
+	miniBtn.Size = UDim2.new(0, 210, 0, 32)
+	miniBtn.Position = UDim2.new(0, 14, 0, 68)
+	miniBtn.BackgroundColor3 = Color3.fromRGB(16, 19, 27)
+	miniBtn.Text = string.format("Note | %s • Lv.%s", LocalPlayer.Name, formatNumber(getDataValue("Level") or 0))
+	miniBtn.TextColor3 = Color3.fromRGB(226, 232, 240)
+	miniBtn.Font = Enum.Font.GothamBold
+	miniBtn.TextSize = 12
+	miniBtn.TextTruncate = Enum.TextTruncate.AtEnd
+	miniBtn.BorderSizePixel = 0
+	miniBtn.Visible = false
+	miniBtn.Parent = sg
+	local miniCorner = Instance.new("UICorner")
+	miniCorner.CornerRadius = UDim.new(0, 10)
+	miniCorner.Parent = miniBtn
+	local miniStroke = Instance.new("UIStroke")
+	miniStroke.Color = Color3.fromRGB(59, 130, 246)
+	miniStroke.Thickness = 1.2
+	miniStroke.Parent = miniBtn
+
+	-- Thông tin riêng của acc: Username + Level + Race/Gạt cần
+	local infoCard = Instance.new("Frame")
+	infoCard.Size = UDim2.new(1, -18, 0, 48)
+	infoCard.Position = UDim2.new(0, 9, 0, 39)
+	infoCard.BackgroundColor3 = Color3.fromRGB(22, 26, 37)
+	infoCard.BorderSizePixel = 0
+	infoCard.Parent = main
+	local infoCorner = Instance.new("UICorner")
+	infoCorner.CornerRadius = UDim.new(0, 8)
+	infoCorner.Parent = infoCard
+
+	local userLbl = Instance.new("TextLabel")
+	userLbl.Size = UDim2.new(1, -96, 0, 22)
+	userLbl.Position = UDim2.new(0, 9, 0, 4)
+	userLbl.BackgroundTransparency = 1
+	userLbl.Text = LocalPlayer.Name
+	userLbl.TextColor3 = Color3.fromRGB(248, 250, 252)
+	userLbl.Font = Enum.Font.GothamBold
+	userLbl.TextSize = 13
+	userLbl.TextXAlignment = Enum.TextXAlignment.Left
+	userLbl.TextTruncate = Enum.TextTruncate.AtEnd
+	userLbl.Parent = infoCard
+
+	local lvBadge = Instance.new("TextLabel")
+	lvBadge.Size = UDim2.new(0, 82, 0, 20)
+	lvBadge.Position = UDim2.new(1, -88, 0, 5)
+	lvBadge.BackgroundColor3 = Color3.fromRGB(24, 48, 86)
+	lvBadge.Text = "Lv. " .. formatNumber(getDataValue("Level") or 0)
+	lvBadge.TextColor3 = Color3.fromRGB(96, 165, 250)
+	lvBadge.Font = Enum.Font.GothamBold
+	lvBadge.TextSize = 11
+	lvBadge.BorderSizePixel = 0
+	lvBadge.Parent = infoCard
+	local lvCorner = Instance.new("UICorner")
+	lvCorner.CornerRadius = UDim.new(0, 6)
+	lvCorner.Parent = lvBadge
+
+	local metaLbl = Instance.new("TextLabel")
+	metaLbl.Size = UDim2.new(1, -18, 0, 17)
+	metaLbl.Position = UDim2.new(0, 9, 0, 27)
+	metaLbl.BackgroundTransparency = 1
+	metaLbl.Text = string.format("ID: %s • Dang tai stat...", tostring(LocalPlayer.UserId))
+	metaLbl.TextColor3 = Color3.fromRGB(148, 163, 184)
+	metaLbl.Font = Enum.Font.Gotham
+	metaLbl.TextSize = 11
+	metaLbl.TextXAlignment = Enum.TextXAlignment.Left
+	metaLbl.TextTruncate = Enum.TextTruncate.AtEnd
+	metaLbl.Parent = infoCard
+
+	-- Ô nhập Note
+	local noteBox = Instance.new("TextBox")
+	noteBox.Name = "NoteInput"
+	noteBox.Size = UDim2.new(1, -18, 0, 96)
+	noteBox.Position = UDim2.new(0, 9, 0, 94)
+	noteBox.BackgroundColor3 = Color3.fromRGB(12, 15, 22)
+	noteBox.BorderSizePixel = 0
+	noteBox.Text = ""
+	noteBox.PlaceholderText = "Ghi note cho acc nay..."
+	noteBox.PlaceholderColor3 = Color3.fromRGB(100, 116, 139)
+	noteBox.TextColor3 = Color3.fromRGB(241, 245, 249)
+	noteBox.Font = Enum.Font.Gotham
+	noteBox.TextSize = 13
+	noteBox.MultiLine = true
+	noteBox.TextWrapped = true
+	noteBox.ClearTextOnFocus = false
+	noteBox.TextXAlignment = Enum.TextXAlignment.Left
+	noteBox.TextYAlignment = Enum.TextYAlignment.Top
+	noteBox.Parent = main
+	local boxCorner = Instance.new("UICorner")
+	boxCorner.CornerRadius = UDim.new(0, 8)
+	boxCorner.Parent = noteBox
+
+	local boxStroke = Instance.new("UIStroke")
+	boxStroke.Color = Color3.fromRGB(39, 48, 70)
+	boxStroke.Thickness = 1
+	boxStroke.Parent = noteBox
+
+	local boxPad = Instance.new("UIPadding")
+	boxPad.PaddingTop = UDim.new(0, 7)
+	boxPad.PaddingBottom = UDim.new(0, 7)
+	boxPad.PaddingLeft = UDim.new(0, 8)
+	boxPad.PaddingRight = UDim.new(0, 8)
+	boxPad.Parent = noteBox
+
+	-- Hàng nút dưới cùng
+	local statusLbl = Instance.new("TextLabel")
+	statusLbl.Size = UDim2.new(1, -156, 0, 26)
+	statusLbl.Position = UDim2.new(0, 10, 1, -33)
+	statusLbl.BackgroundTransparency = 1
+	statusLbl.Text = "Dang tai note..."
+	statusLbl.TextColor3 = Color3.fromRGB(148, 163, 184)
+	statusLbl.Font = Enum.Font.Gotham
+	statusLbl.TextSize = 11
+	statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+	statusLbl.TextTruncate = Enum.TextTruncate.AtEnd
+	statusLbl.Parent = main
+
+	local syncBtn = Instance.new("TextButton")
+	syncBtn.Size = UDim2.new(0, 58, 0, 26)
+	syncBtn.Position = UDim2.new(1, -142, 1, -33)
+	syncBtn.BackgroundColor3 = Color3.fromRGB(26, 36, 56)
+	syncBtn.Text = "Sync"
+	syncBtn.TextColor3 = Color3.fromRGB(147, 197, 253)
+	syncBtn.Font = Enum.Font.GothamBold
+	syncBtn.TextSize = 12
+	syncBtn.BorderSizePixel = 0
+	syncBtn.Parent = main
+	local syncCorner = Instance.new("UICorner")
+	syncCorner.CornerRadius = UDim.new(0, 7)
+	syncCorner.Parent = syncBtn
+
+	local saveBtn = Instance.new("TextButton")
+	saveBtn.Size = UDim2.new(0, 72, 0, 26)
+	saveBtn.Position = UDim2.new(1, -78, 1, -33)
+	saveBtn.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
+	saveBtn.Text = "Luu Note"
+	saveBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	saveBtn.Font = Enum.Font.GothamBold
+	saveBtn.TextSize = 12
+	saveBtn.BorderSizePixel = 0
+	saveBtn.Parent = main
+	local saveCorner = Instance.new("UICorner")
+	saveCorner.CornerRadius = UDim.new(0, 7)
+	saveCorner.Parent = saveBtn
+
+	local lastSavedNote = ""
+	local userHasTyped = false
+
+	local function setStatus(msg, color)
+		statusLbl.Text = msg
+		statusLbl.TextColor3 = color or Color3.fromRGB(148, 163, 184)
+	end
+
+	local function doSaveNote()
+		local txt = tostring(noteBox.Text or "")
+		saveBtn.Text = "..."
+		setStatus("Dang luu...", Color3.fromRGB(147, 197, 253))
+		task.spawn(function()
+			local ok = saveAccountNoteToFirebase(txt)
+			if not sg.Parent then return end
+			saveBtn.Text = "Luu Note"
+			if ok then
+				lastSavedNote = txt
+				setStatus("Da luu len web", Color3.fromRGB(52, 211, 153))
+			else
+				setStatus("Loi luu Firebase!", Color3.fromRGB(248, 113, 113))
+			end
+		end)
+	end
+
+	saveBtn.MouseButton1Click:Connect(doSaveNote)
+
+	noteBox.Focused:Connect(function()
+		userHasTyped = true
+		boxStroke.Color = Color3.fromRGB(59, 130, 246)
+	end)
+
+	noteBox.FocusLost:Connect(function()
+		boxStroke.Color = Color3.fromRGB(39, 48, 70)
+		if tostring(noteBox.Text or "") ~= lastSavedNote then
+			doSaveNote()
+		end
+	end)
+
+	syncBtn.MouseButton1Click:Connect(function()
+		syncBtn.Text = "..."
+		setStatus("Dang dong bo...", Color3.fromRGB(147, 197, 253))
+		task.spawn(function()
+			if type(pushStatusRef) == "function" then
+				pcall(pushStatusRef)
+			end
+			local latestNote = fetchAccountNoteFromFirebase()
+			if not sg.Parent then return end
+			if not noteBox:IsFocused() and tostring(noteBox.Text or "") == lastSavedNote then
+				noteBox.Text = latestNote
+				lastSavedNote = latestNote
+			end
+			syncBtn.Text = "Sync"
+			setStatus("Da dong bo", Color3.fromRGB(52, 211, 153))
+		end)
+	end)
+
+	minBtn.MouseButton1Click:Connect(function()
+		main.Visible = false
+		miniBtn.Visible = true
+	end)
+
+	closeBtn.MouseButton1Click:Connect(function()
+		main.Visible = false
+		miniBtn.Visible = true
+	end)
+
+	miniBtn.MouseButton1Click:Connect(function()
+		miniBtn.Visible = false
+		main.Visible = true
+	end)
+
+	-- Kéo thả khung (PC & cảm ứng Mobile)
+	local dragging = false
+	local dragInput = nil
+	local dragStart = nil
+	local startPos = nil
+
+	header.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = main.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	header.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+
+	local dragConn = UserInputService.InputChanged:Connect(function(input)
+		if not sg.Parent or not isSessionActive() then
+			return
+		end
+		if dragging and input == dragInput and dragStart and startPos then
+			local delta = input.Position - dragStart
+			main.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+
+	sg.Destroying:Connect(function()
+		pcall(function() dragConn:Disconnect() end)
+	end)
+
+	-- Theo dõi Level live
+	task.spawn(function()
+		local data = LocalPlayer:WaitForChild("Data", 30)
+		local lvObj = data and data:WaitForChild("Level", 15)
+		if lvObj and sg.Parent and isSessionActive() then
+			updateNotepadLiveInfo(lvObj.Value, nil, nil, nil)
+			lvObj.Changed:Connect(function(newVal)
+				if not sg.Parent or not isSessionActive() then return end
+				updateNotepadLiveInfo(newVal, nil, nil, nil)
+			end)
+		end
+	end)
+
+	notepadRefs = {
+		gui = sg,
+		levelLabel = lvBadge,
+		metaLabel = metaLbl,
+		miniBtn = miniBtn,
+		noteBox = noteBox,
+		statusLabel = statusLbl
+	}
+
+	task.spawn(function()
+		local existingNote = fetchAccountNoteFromFirebase()
+		if not sg.Parent or not isSessionActive() then return end
+		if not userHasTyped then
+			noteBox.Text = existingNote
+			lastSavedNote = existingNote
+		end
+		setStatus(existingNote ~= "" and "Da tai note cu" or "San sang ghi note", Color3.fromRGB(148, 163, 184))
+	end)
+end
+
+-- Mở Notepad NGAY LẬP TỨC trước khi chờ Remotes/Inventory
+task.spawn(function()
+	local ok, err = pcall(createAccountNotepad)
+	if not ok then
+		notepadStatusDbg = "err:" .. tostring(err)
+	end
+end)
+
+-- Chờ Data và Remotes để bắt đầu đồng bộ stat
+LocalPlayer:WaitForChild("Data", 30)
+local Remotes = ReplicatedStorage:WaitForChild("Remotes", 20)
+CommF = Remotes and Remotes:WaitForChild("CommF_", 15)
 
 local function unwrapRepeatedName(rawName)
 	local s = tostring(rawName or "")
@@ -944,8 +1518,11 @@ local function parseInventory()
 	}
 end
 
--- Nhận diện chặt V4 / V3 / Gạt cần:
--- Chặn hoàn toàn dương tính giả cho acc chưa V3/V4/chưa gạt cần; V2 và V1 đều quy về "V1".
+-- Nhận diện chặt V4 / V3 / Gạt cần (chống dương tính giả 100%):
+-- 1) V4: chỉ true khi Level >= 1500 và thật sự có Tool "Awakening"
+-- 2) Gạt cần: KHÔNG tin CheckTempleDoor một mình; chỉ true khi RaceV4Progress("Check") >= 4 (hoặc đã V4 tộc không phải Draco)
+-- 3) V3: chỉ true khi đã V4, hoặc có đúng Tool skill V3, hoặc (có node Evolved + Alchemist == -2 cho tộc gốc + Wenlocktoad == -2)
+-- 4) V2 và V1 đều quy về "V1"
 local function detectRaceAndLever(levelNum)
 	local currentRace = normalizeRace(getDataValue("Race"))
 	if currentRace == "-" then
@@ -960,7 +1537,16 @@ local function detectRaceAndLever(levelNum)
 	local v4Reason = "none"
 	local leverReason = "none"
 
-	-- 1. V4: chỉ xác nhận khi Level >= 1500 và thật sự có Tool tên chính xác "Awakening"
+	-- Kiểm tra node Evolved dưới Data.Race (V1 không có Evolved; V2/V3/V4 mới có)
+	local hasEvolvedNode = false
+	pcall(function()
+		local raceObj = LocalPlayer:FindFirstChild("Data") and LocalPlayer.Data:FindFirstChild("Race")
+		if raceObj and raceObj:FindFirstChild("Evolved") ~= nil then
+			hasEvolvedNode = true
+		end
+	end)
+
+	-- 1. V4: chỉ xác nhận khi Level >= 1500 và có đúng Tool "Awakening"
 	if lv >= 1500 and hasExactTool("Awakening") then
 		hasV4 = true
 		v4Reason = "awakening_tool"
@@ -968,32 +1554,30 @@ local function detectRaceAndLever(levelNum)
 		v4Reason = "no_awakening"
 	end
 
-	-- 2. Gạt cần Temple of Time: chỉ xác nhận khi Level >= 1500 VÀ CheckTempleDoor == true
-	--    (đối chiếu thêm RaceV4Progress nếu trả về số < 4 thì phủ quyết để tránh dương tính giả)
+	-- 2. Gạt cần Temple of Time: chỉ xác nhận bằng RaceV4Progress("Check") >= 4 hoặc đã V4 (không phải Draco)
 	if lv >= 1500 then
 		if hasV4 and currentRace ~= "Draco" then
 			pullLever = true
 			leverReason = "v4_" .. currentRace
 		else
 			task.wait(0.15)
-			local doorRes, doorOk = safeInvoke("CheckTempleDoor")
-			task.wait(0.1)
 			local progRes, progOk = safeInvoke("RaceV4Progress", "Check")
-			local progBlocksLever = progOk and type(progRes) == "number" and progRes < 4
+			task.wait(0.1)
+			local doorRes = safeInvoke("CheckTempleDoor")
 
-			if doorOk and doorRes == true and not progBlocksLever then
+			if progOk and type(progRes) == "number" and progRes >= 4 then
 				pullLever = true
-				leverReason = string.format("door=true,prog=%s", tostring(progRes))
+				leverReason = string.format("prog=%s,door=%s", tostring(progRes), tostring(doorRes))
 			else
 				pullLever = false
-				leverReason = string.format("door=%s,prog=%s", tostring(doorRes), tostring(progRes))
+				leverReason = string.format("prog=%s,door=%s", tostring(progRes), tostring(doorRes))
 			end
 		end
 	else
 		leverReason = "lv<1500"
 	end
 
-	-- 3. V3: chỉ xác nhận khi Level >= 1000 VÀ (đã V4, hoặc có đúng Tool skill V3, hoặc Wenlocktoad("1") trả về -2)
+	-- 3. V3: bắt buộc phải vượt qua điều kiện V2 (hasEvolvedNode + Alchemist == -2 với tộc gốc) mới kiểm tra Wenlocktoad == -2
 	if hasV4 then
 		hasV3 = true
 		v3Reason = "from_v4"
@@ -1002,15 +1586,34 @@ local function detectRaceAndLever(levelNum)
 		if v3Skill and hasExactTool(v3Skill) then
 			hasV3 = true
 			v3Reason = "tool:" .. v3Skill
+		elseif not hasEvolvedNode then
+			hasV3 = false
+			v3Reason = "v1(no_ev)"
 		else
-			task.wait(0.15)
-			local wCheck, wOk = safeInvoke("Wenlocktoad", "1")
-			if wOk and (wCheck == -2 or wCheck == "-2") then
-				hasV3 = true
-				v3Reason = "wenlock_-2"
+			local isV2Confirmed = true
+			local alcRes = "skip"
+			if BASE_RACES[currentRace] then
+				task.wait(0.15)
+				local aCheck, aOk = safeInvoke("Alchemist", "1")
+				alcRes = tostring(aCheck)
+				if not (aOk and (aCheck == -2 or aCheck == "-2")) then
+					isV2Confirmed = false
+				end
+			end
+
+			if isV2Confirmed then
+				task.wait(0.15)
+				local wCheck, wOk = safeInvoke("Wenlocktoad", "1")
+				if wOk and (wCheck == -2 or wCheck == "-2") then
+					hasV3 = true
+					v3Reason = string.format("ev+alc=%s+w=-2", alcRes)
+				else
+					hasV3 = false
+					v3Reason = string.format("v1(ev+alc=%s,w=%s)", alcRes, tostring(wCheck))
+				end
 			else
 				hasV3 = false
-				v3Reason = "v1(w=" .. tostring(wCheck) .. ")"
+				v3Reason = string.format("v1(ev_only,alc=%s)", alcRes)
 			end
 		end
 	else
@@ -1020,485 +1623,6 @@ local function detectRaceAndLever(levelNum)
 	local raceTier = hasV4 and "V4" or (hasV3 and "V3" or "V1")
 	local raceDbg = string.format("tier=%s | v3=%s | v4=%s | lever=%s", raceTier, v3Reason, v4Reason, leverReason)
 	return currentRace, raceTier, hasV3, hasV4, pullLever, raceDbg
-end
-
-local function sendRawHttp(url, method, rawBody)
-	if not httpReq then return false, nil end
-	local ok, res = pcall(function()
-		local opts = {
-			Url = url,
-			Method = method,
-			Headers = { ["Content-Type"] = "application/json" }
-		}
-		if rawBody ~= nil then
-			opts.Body = rawBody
-		end
-		return httpReq(opts)
-	end)
-	if not ok or not res then
-		return false, nil
-	end
-	local code = tonumber(res.StatusCode or res.status_code or 200) or 200
-	return (code >= 200 and code < 300), (res.Body or res.body)
-end
-
-local function patchJson(url, bodyTable)
-	return sendRawHttp(url, "PATCH", HttpService:JSONEncode(bodyTable))
-end
-
--- Xóa 1 key trên Firebase bằng PATCH {"key":null} (chạy ổn định 100% trên mọi executor kể cả nơi chặn Method DELETE)
-local function removeFirebaseKey(parentJsonUrl, keyName)
-	local safeKey = tostring(keyName or ""):gsub("\\", "\\\\"):gsub('"', '\\"')
-	if safeKey == "" then return false end
-	return sendRawHttp(parentJsonUrl, "PATCH", string.format('{"%s":null}', safeKey))
-end
-
-local function fetchAccountNoteFromFirebase()
-	local myId = tostring(LocalPlayer.UserId)
-	local url = string.format("%s/accounts/%s/note.json", FIREBASE_URL, myId)
-	local ok, body = sendRawHttp(url, "GET", nil)
-	if not ok or type(body) ~= "string" or body == "" or body == "null" then
-		return ""
-	end
-	local decOk, val = pcall(function()
-		return HttpService:JSONDecode(body)
-	end)
-	if decOk and type(val) == "string" then
-		return val
-	end
-	return ""
-end
-
-local function saveAccountNoteToFirebase(noteText)
-	local myId = tostring(LocalPlayer.UserId)
-	local url = string.format("%s/accounts/%s.json", FIREBASE_URL, myId)
-	return patchJson(url, { note = tostring(noteText or "") })
-end
-
--- =========================================================================
--- IN-GAME NOTEPAD UI RIÊNG TỪNG ACC (Username, Level, Chỗ ghi Note, Sync)
--- =========================================================================
-local notepadRefs = nil
-local pushStatusRef = nil
-
-local function getGuiParent()
-	if type(gethui) == "function" then
-		local ok, hui = pcall(gethui)
-		if ok and hui then return hui end
-	end
-	local okCore = pcall(function()
-		local _ = CoreGui.Name
-	end)
-	if okCore then
-		return CoreGui
-	end
-	return LocalPlayer:WaitForChild("PlayerGui", 15)
-end
-
-local function destroyOldNotepads()
-	local places = {}
-	if type(gethui) == "function" then
-		pcall(function()
-			local hui = gethui()
-			if hui then table.insert(places, hui) end
-		end)
-	end
-	pcall(function() table.insert(places, CoreGui) end)
-	pcall(function()
-		local pg = LocalPlayer:FindFirstChild("PlayerGui")
-		if pg then table.insert(places, pg) end
-	end)
-	for _, parent in ipairs(places) do
-		pcall(function()
-			local old = parent:FindFirstChild("TrackStatNotepadGui")
-			if old then old:Destroy() end
-		end)
-	end
-end
-
-local function updateNotepadLiveInfo(levelVal, raceText, tierText, leverBool)
-	if not notepadRefs then return end
-	pcall(function()
-		if notepadRefs.levelLabel then
-			notepadRefs.levelLabel.Text = "Lv. " .. formatNumber(levelVal)
-		end
-		if notepadRefs.miniBtn then
-			notepadRefs.miniBtn.Text = string.format("📝 %s • Lv.%s", LocalPlayer.Name, formatNumber(levelVal))
-		end
-		if notepadRefs.metaLabel and raceText then
-			local leverTxt = leverBool and "Đã gạt" or "Chưa gạt"
-			notepadRefs.metaLabel.Text = string.format("Race: %s (%s) • Gạt cần: %s", tostring(raceText), tostring(tierText or "V1"), leverTxt)
-		end
-	end)
-end
-
-local function createAccountNotepad()
-	destroyOldNotepads()
-	local parentGui = getGuiParent()
-	if not parentGui then return end
-
-	local sg = Instance.new("ScreenGui")
-	sg.Name = "TrackStatNotepadGui"
-	sg.ResetOnSpawn = false
-	sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	sg.Parent = parentGui
-
-	-- Khung chính Notepad
-	local main = Instance.new("Frame")
-	main.Name = "MainFrame"
-	main.Size = UDim2.new(0, 310, 0, 248)
-	main.Position = UDim2.new(1, -326, 0, 18)
-	main.BackgroundColor3 = Color3.fromRGB(16, 19, 27)
-	main.BorderSizePixel = 0
-	main.Active = true
-	main.Parent = sg
-
-	local mainCorner = Instance.new("UICorner")
-	mainCorner.CornerRadius = UDim.new(0, 12)
-	mainCorner.Parent = main
-
-	local mainStroke = Instance.new("UIStroke")
-	mainStroke.Color = Color3.fromRGB(45, 56, 82)
-	mainStroke.Thickness = 1.2
-	mainStroke.Parent = main
-
-	-- Thanh tiêu đề (kéo thả được cả chuột lẫn cảm ứng)
-	local header = Instance.new("Frame")
-	header.Name = "Header"
-	header.Size = UDim2.new(1, 0, 0, 34)
-	header.BackgroundColor3 = Color3.fromRGB(22, 26, 38)
-	header.BorderSizePixel = 0
-	header.Parent = main
-
-	local headerCorner = Instance.new("UICorner")
-	headerCorner.CornerRadius = UDim.new(0, 12)
-	headerCorner.Parent = header
-
-	local headerMask = Instance.new("Frame")
-	headerMask.Size = UDim2.new(1, 0, 0, 12)
-	headerMask.Position = UDim2.new(0, 0, 1, -12)
-	headerMask.BackgroundColor3 = Color3.fromRGB(22, 26, 38)
-	headerMask.BorderSizePixel = 0
-	headerMask.Parent = header
-
-	local titleLbl = Instance.new("TextLabel")
-	titleLbl.Size = UDim2.new(1, -76, 1, 0)
-	titleLbl.Position = UDim2.new(0, 12, 0, 0)
-	titleLbl.BackgroundTransparency = 1
-	titleLbl.Text = "📝 TrackStat Notepad"
-	titleLbl.TextColor3 = Color3.fromRGB(243, 244, 246)
-	titleLbl.Font = Enum.Font.GothamBold
-	titleLbl.TextSize = 13
-	titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-	titleLbl.Parent = header
-
-	local minBtn = Instance.new("TextButton")
-	minBtn.Size = UDim2.new(0, 26, 0, 22)
-	minBtn.Position = UDim2.new(1, -60, 0.5, -11)
-	minBtn.BackgroundColor3 = Color3.fromRGB(34, 42, 62)
-	minBtn.Text = "—"
-	minBtn.TextColor3 = Color3.fromRGB(203, 213, 225)
-	minBtn.Font = Enum.Font.GothamBold
-	minBtn.TextSize = 12
-	minBtn.BorderSizePixel = 0
-	minBtn.Parent = header
-	Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 6)
-
-	local closeBtn = Instance.new("TextButton")
-	closeBtn.Size = UDim2.new(0, 26, 0, 22)
-	closeBtn.Position = UDim2.new(1, -30, 0.5, -11)
-	closeBtn.BackgroundColor3 = Color3.fromRGB(70, 28, 34)
-	closeBtn.Text = "✕"
-	closeBtn.TextColor3 = Color3.fromRGB(252, 165, 165)
-	closeBtn.Font = Enum.Font.GothamBold
-	closeBtn.TextSize = 12
-	closeBtn.BorderSizePixel = 0
-	closeBtn.Parent = header
-	Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
-
-	-- Nút nổi khi thu gọn / đóng Notepad
-	local miniBtn = Instance.new("TextButton")
-	miniBtn.Name = "MiniToggle"
-	miniBtn.Size = UDim2.new(0, 215, 0, 32)
-	miniBtn.Position = UDim2.new(1, -231, 0, 18)
-	miniBtn.BackgroundColor3 = Color3.fromRGB(16, 19, 27)
-	miniBtn.Text = string.format("📝 %s • Lv.%s", LocalPlayer.Name, formatNumber(getDataValue("Level") or 0))
-	miniBtn.TextColor3 = Color3.fromRGB(226, 232, 240)
-	miniBtn.Font = Enum.Font.GothamBold
-	miniBtn.TextSize = 12
-	miniBtn.TextTruncate = Enum.TextTruncate.AtEnd
-	miniBtn.BorderSizePixel = 0
-	miniBtn.Visible = false
-	miniBtn.Parent = sg
-	Instance.new("UICorner", miniBtn).CornerRadius = UDim.new(0, 10)
-	local miniStroke = Instance.new("UIStroke")
-	miniStroke.Color = Color3.fromRGB(59, 130, 246)
-	miniStroke.Thickness = 1.2
-	miniStroke.Parent = miniBtn
-
-	-- Khung thông tin riêng của acc: Username + Level
-	local infoCard = Instance.new("Frame")
-	infoCard.Size = UDim2.new(1, -20, 0, 52)
-	infoCard.Position = UDim2.new(0, 10, 0, 42)
-	infoCard.BackgroundColor3 = Color3.fromRGB(22, 26, 37)
-	infoCard.BorderSizePixel = 0
-	infoCard.Parent = main
-	Instance.new("UICorner", infoCard).CornerRadius = UDim.new(0, 9)
-
-	local userLbl = Instance.new("TextLabel")
-	userLbl.Size = UDim2.new(1, -98, 0, 22)
-	userLbl.Position = UDim2.new(0, 10, 0, 5)
-	userLbl.BackgroundTransparency = 1
-	userLbl.Text = LocalPlayer.Name
-	userLbl.TextColor3 = Color3.fromRGB(248, 250, 252)
-	userLbl.Font = Enum.Font.GothamBold
-	userLbl.TextSize = 14
-	userLbl.TextXAlignment = Enum.TextXAlignment.Left
-	userLbl.TextTruncate = Enum.TextTruncate.AtEnd
-	userLbl.Parent = infoCard
-
-	local lvBadge = Instance.new("TextLabel")
-	lvBadge.Size = UDim2.new(0, 86, 0, 22)
-	lvBadge.Position = UDim2.new(1, -94, 0, 5)
-	lvBadge.BackgroundColor3 = Color3.fromRGB(24, 48, 86)
-	lvBadge.Text = "Lv. " .. formatNumber(getDataValue("Level") or 0)
-	lvBadge.TextColor3 = Color3.fromRGB(96, 165, 250)
-	lvBadge.Font = Enum.Font.GothamBold
-	lvBadge.TextSize = 12
-	lvBadge.BorderSizePixel = 0
-	lvBadge.Parent = infoCard
-	Instance.new("UICorner", lvBadge).CornerRadius = UDim.new(0, 6)
-
-	local metaLbl = Instance.new("TextLabel")
-	metaLbl.Size = UDim2.new(1, -20, 0, 18)
-	metaLbl.Position = UDim2.new(0, 10, 0, 29)
-	metaLbl.BackgroundTransparency = 1
-	metaLbl.Text = string.format("ID: %s • Đang kiểm tra Race...", tostring(LocalPlayer.UserId))
-	metaLbl.TextColor3 = Color3.fromRGB(148, 163, 184)
-	metaLbl.Font = Enum.Font.Gotham
-	metaLbl.TextSize = 11
-	metaLbl.TextXAlignment = Enum.TextXAlignment.Left
-	metaLbl.TextTruncate = Enum.TextTruncate.AtEnd
-	metaLbl.Parent = infoCard
-
-	-- Ô ghi Note
-	local noteBox = Instance.new("TextBox")
-	noteBox.Name = "NoteInput"
-	noteBox.Size = UDim2.new(1, -20, 0, 98)
-	noteBox.Position = UDim2.new(0, 10, 0, 102)
-	noteBox.BackgroundColor3 = Color3.fromRGB(12, 15, 22)
-	noteBox.BorderSizePixel = 0
-	noteBox.Text = ""
-	noteBox.PlaceholderText = "Ghi note riêng cho acc này (tự đồng bộ lên web)..."
-	noteBox.PlaceholderColor3 = Color3.fromRGB(100, 116, 139)
-	noteBox.TextColor3 = Color3.fromRGB(241, 245, 249)
-	noteBox.Font = Enum.Font.Gotham
-	noteBox.TextSize = 13
-	noteBox.MultiLine = true
-	noteBox.TextWrapped = true
-	noteBox.ClearTextOnFocus = false
-	noteBox.TextXAlignment = Enum.TextXAlignment.Left
-	noteBox.TextYAlignment = Enum.TextYAlignment.Top
-	noteBox.Parent = main
-	Instance.new("UICorner", noteBox).CornerRadius = UDim.new(0, 9)
-
-	local boxStroke = Instance.new("UIStroke")
-	boxStroke.Color = Color3.fromRGB(39, 48, 70)
-	boxStroke.Thickness = 1
-	boxStroke.Parent = noteBox
-
-	local boxPad = Instance.new("UIPadding")
-	boxPad.PaddingTop = UDim.new(0, 8)
-	boxPad.PaddingBottom = UDim.new(0, 8)
-	boxPad.PaddingLeft = UDim.new(0, 9)
-	boxPad.PaddingRight = UDim.new(0, 9)
-	boxPad.Parent = noteBox
-
-	-- Hàng nút dưới cùng: Trạng thái + Sync + Lưu Note
-	local statusLbl = Instance.new("TextLabel")
-	statusLbl.Size = UDim2.new(1, -166, 0, 28)
-	statusLbl.Position = UDim2.new(0, 12, 1, -36)
-	statusLbl.BackgroundTransparency = 1
-	statusLbl.Text = "Đang tải note..."
-	statusLbl.TextColor3 = Color3.fromRGB(148, 163, 184)
-	statusLbl.Font = Enum.Font.Gotham
-	statusLbl.TextSize = 11
-	statusLbl.TextXAlignment = Enum.TextXAlignment.Left
-	statusLbl.TextTruncate = Enum.TextTruncate.AtEnd
-	statusLbl.Parent = main
-
-	local syncBtn = Instance.new("TextButton")
-	syncBtn.Size = UDim2.new(0, 64, 0, 28)
-	syncBtn.Position = UDim2.new(1, -152, 1, -36)
-	syncBtn.BackgroundColor3 = Color3.fromRGB(26, 36, 56)
-	syncBtn.Text = "↻ Sync"
-	syncBtn.TextColor3 = Color3.fromRGB(147, 197, 253)
-	syncBtn.Font = Enum.Font.GothamBold
-	syncBtn.TextSize = 12
-	syncBtn.BorderSizePixel = 0
-	syncBtn.Parent = main
-	Instance.new("UICorner", syncBtn).CornerRadius = UDim.new(0, 7)
-
-	local saveBtn = Instance.new("TextButton")
-	saveBtn.Size = UDim2.new(0, 76, 0, 28)
-	saveBtn.Position = UDim2.new(1, -84, 1, -36)
-	saveBtn.BackgroundColor3 = Color3.fromRGB(37, 99, 235)
-	saveBtn.Text = "Lưu Note"
-	saveBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-	saveBtn.Font = Enum.Font.GothamBold
-	saveBtn.TextSize = 12
-	saveBtn.BorderSizePixel = 0
-	saveBtn.Parent = main
-	Instance.new("UICorner", saveBtn).CornerRadius = UDim.new(0, 7)
-
-	local lastSavedNote = ""
-	local userHasTyped = false
-
-	local function setStatus(msg, color)
-		statusLbl.Text = msg
-		statusLbl.TextColor3 = color or Color3.fromRGB(148, 163, 184)
-	end
-
-	local function doSaveNote()
-		local txt = tostring(noteBox.Text or "")
-		saveBtn.Text = "Đang lưu..."
-		setStatus("Đang lưu lên web...", Color3.fromRGB(147, 197, 253))
-		task.spawn(function()
-			local ok = saveAccountNoteToFirebase(txt)
-			if not sg.Parent then return end
-			saveBtn.Text = "Lưu Note"
-			if ok then
-				lastSavedNote = txt
-				setStatus("Đã lưu lên web ✓", Color3.fromRGB(52, 211, 153))
-			else
-				setStatus("Lỗi lưu Firebase!", Color3.fromRGB(248, 113, 113))
-			end
-		end)
-	end
-
-	saveBtn.MouseButton1Click:Connect(doSaveNote)
-
-	noteBox.Focused:Connect(function()
-		userHasTyped = true
-		boxStroke.Color = Color3.fromRGB(59, 130, 246)
-	end)
-
-	noteBox.FocusLost:Connect(function()
-		boxStroke.Color = Color3.fromRGB(39, 48, 70)
-		if tostring(noteBox.Text or "") ~= lastSavedNote then
-			doSaveNote()
-		end
-	end)
-
-	syncBtn.MouseButton1Click:Connect(function()
-		syncBtn.Text = "..."
-		setStatus("Đang đồng bộ...", Color3.fromRGB(147, 197, 253))
-		task.spawn(function()
-			if type(pushStatusRef) == "function" then
-				pcall(pushStatusRef)
-			end
-			local latestNote = fetchAccountNoteFromFirebase()
-			if not sg.Parent then return end
-			if not noteBox:IsFocused() and tostring(noteBox.Text or "") == lastSavedNote then
-				noteBox.Text = latestNote
-				lastSavedNote = latestNote
-			end
-			syncBtn.Text = "↻ Sync"
-			setStatus("Đã đồng bộ ✓", Color3.fromRGB(52, 211, 153))
-		end)
-	end)
-
-	-- Thu gọn / mở lại Notepad
-	minBtn.MouseButton1Click:Connect(function()
-		main.Visible = false
-		miniBtn.Visible = true
-	end)
-
-	closeBtn.MouseButton1Click:Connect(function()
-		main.Visible = false
-		miniBtn.Visible = true
-	end)
-
-	miniBtn.MouseButton1Click:Connect(function()
-		miniBtn.Visible = false
-		main.Visible = true
-	end)
-
-	-- Kéo thả khung Notepad (hỗ trợ cả PC chuột & Mobile cảm ứng Redfinger)
-	local dragging = false
-	local dragInput = nil
-	local dragStart = nil
-	local startPos = nil
-
-	header.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = true
-			dragStart = input.Position
-			startPos = main.Position
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					dragging = false
-				end
-			end)
-		end
-	end)
-
-	header.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			dragInput = input
-		end
-	end)
-
-	local dragConn = UserInputService.InputChanged:Connect(function(input)
-		if not sg.Parent or not isSessionActive() then
-			return
-		end
-		if dragging and input == dragInput and dragStart and startPos then
-			local delta = input.Position - dragStart
-			main.Position = UDim2.new(
-				startPos.X.Scale,
-				startPos.X.Offset + delta.X,
-				startPos.Y.Scale,
-				startPos.Y.Offset + delta.Y
-			)
-		end
-	end)
-
-	sg.Destroying:Connect(function()
-		pcall(function() dragConn:Disconnect() end)
-	end)
-
-	-- Tự cập nhật Level live ngay khi acc lên cấp
-	pcall(function()
-		local data = LocalPlayer:FindFirstChild("Data")
-		local lvObj = data and data:FindFirstChild("Level")
-		if lvObj then
-			lvObj.Changed:Connect(function(newVal)
-				if not sg.Parent or not isSessionActive() then return end
-				updateNotepadLiveInfo(newVal, nil, nil, nil)
-			end)
-		end
-	end)
-
-	notepadRefs = {
-		gui = sg,
-		levelLabel = lvBadge,
-		metaLabel = metaLbl,
-		miniBtn = miniBtn,
-		noteBox = noteBox,
-		statusLabel = statusLbl
-	}
-
-	-- Tải note cũ của acc từ Firebase lên Notepad ngay khi mở
-	task.spawn(function()
-		local existingNote = fetchAccountNoteFromFirebase()
-		if not sg.Parent or not isSessionActive() then return end
-		if not userHasTyped then
-			noteBox.Text = existingNote
-			lastSavedNote = existingNote
-		end
-		setStatus(existingNote ~= "" and "Đã tải note cũ ✓" or "Sẵn sàng ghi note", Color3.fromRGB(148, 163, 184))
-	end)
 end
 
 local function pushStatus()
@@ -1514,7 +1638,7 @@ local function pushStatus()
 	local hasGodhuman, ghDbg = checkGodhuman()
 	local avatarUrl = fetchAvatarUrl(LocalPlayer.UserId)
 
-	-- Cập nhật luôn lên Notepad trong game
+	-- Cập nhật trực tiếp lên Notepad trong game
 	updateNotepadLiveInfo(levelNum, currentRace, raceTier, pullLever)
 
 	local rawDfData = tostring(getDataValue("DevilFruit") or "")
@@ -1557,8 +1681,8 @@ local function pushStatus()
 	local toolsDbg = #toolsList > 0 and table.concat(toolsList, ",") or "none"
 
 	local fullDebug = string.format(
-		"%s | df=%s | %s | gh=%s | tools=%s",
-		invInfo.debugText, dfSource, raceDbg, tostring(ghDbg), toolsDbg
+		"%s | df=%s | %s | gh=%s | ui=%s | tools=%s",
+		invInfo.debugText, dfSource, raceDbg, tostring(ghDbg), tostring(notepadStatusDbg), toolsDbg
 	)
 
 	local payload = {
@@ -1600,26 +1724,14 @@ local function pushStatus()
 
 	patchJson(baseUrl .. ".json", payload)
 
-	-- Dùng PATCH {"Race":null} thay cho DELETE để dọn sạch 100% nhãn V3/V4 cũ bị kẹt trên mọi executor
+	-- Đồng bộ và tự xóa sạch nhánh raceV3 / raceV4 cũ (kể cả dạng mảng cũ) bằng PATCH
 	if currentRace ~= "-" then
-		if hasV3 then
-			patchJson(baseUrl .. "/raceV3.json", { [currentRace] = true })
-		else
-			removeFirebaseKey(baseUrl .. "/raceV3.json", currentRace)
-		end
-
-		if hasV4 then
-			patchJson(baseUrl .. "/raceV4.json", { [currentRace] = true })
-		else
-			removeFirebaseKey(baseUrl .. "/raceV4.json", currentRace)
-		end
+		syncRaceNode(baseUrl, "raceV3", currentRace, hasV3)
+		syncRaceNode(baseUrl, "raceV4", currentRace, hasV4)
 	end
 end
 
 pushStatusRef = pushStatus
-
--- Mở Notepad ngay khi chạy script
-pcall(createAccountNotepad)
 
 task.spawn(function()
 	local waited = 0
