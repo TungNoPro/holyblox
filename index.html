@@ -364,7 +364,6 @@
       color: #ffffff;
     }
 
-    /* Thanh chip lọc nhanh theo đặc trưng (CDK, Soul Guitar, Godhuman, Mảnh gương, Mũ Valkyrie, Gạt cần, Fruit) */
     .filter-chips {
       display: flex;
       gap: 7px;
@@ -739,6 +738,34 @@
 
     .edit-btn:hover { background: var(--blue); color: #fff; }
 
+    .action-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .reset-btn {
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fbbf24;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .reset-btn:hover {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #111827;
+    }
+
+    .reset-btn:disabled { opacity: 0.5; cursor: wait; }
+
     .del-btn {
       padding: 5px 10px;
       border-radius: 7px;
@@ -1068,7 +1095,7 @@
             <th><span class="th-with-icon"><img class="th-icon" data-icon="legendary" alt="" />Fruits</span></th>
             <th>Note</th>
             <th>Last seen</th>
-            <th>Xóa</th>
+            <th>Thao tác</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -1499,7 +1526,7 @@
 
     const renderFruitDropdown = (fruits, debugText) => {
       const debugBtn = debugText
-        ? `<button class="mini-edit-btn inv-debug-btn" type="button" title="Xem trạng thái đọc kho từ Lua" data-debug="${esc(debugText)}">i</button>`
+        ? `<button class="mini-edit-btn inv-debug-btn" type="button" title="Xem trạng thái đọc dữ liệu từ Lua" data-debug="${esc(debugText)}">i</button>`
         : "";
 
       if (!fruits.length) {
@@ -1560,6 +1587,39 @@
         await fetchData();
       } catch (e) {
         alert("Không lưu được note lên Firebase. Kiểm tra lại Rules hoặc kết nối mạng.");
+      }
+    }
+
+    async function resetRaceState(fbKey, displayName, userId, btnEl) {
+      if (!fbKey || fbKey === "?") return;
+      const ok = confirm(`Reset sạch dữ liệu Tộc V3, Tộc V4 và Gạt cần V4 của "${displayName}" (ID: ${userId}) về mặc định (V1 / Chưa gạt)?\nScript Lua mới sẽ tự cập nhật lại đúng trạng thái thực tế ở lượt tiếp theo.`);
+      if (!ok) return;
+
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "Đang reset...";
+      }
+
+      try {
+        const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(fbKey)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            pullLever: false,
+            raceTier: "V1",
+            raceV3: null,
+            raceV4: null
+          })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        await fetchData();
+      } catch (e) {
+        alert("Không reset được dữ liệu trên Firebase. Kiểm tra lại Rules (.write) hoặc kết nối mạng.");
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = "↺ Reset V3/V4";
+        }
       }
     }
 
@@ -1872,7 +1932,6 @@
         fetchMissingAvatars(missingAvatarIds);
       }
 
-      // Lọc theo trạng thái + tộc + bậc tộc + các chip tính năng + ô tìm kiếm
       const filtered = enriched.filter(a => {
         if (currentFilter === "on" && !a.isOnline) return false;
         if (currentFilter === "off" && a.isOnline) return false;
@@ -1919,7 +1978,6 @@
         return blob.includes(q);
       });
 
-      // Sắp xếp danh sách đã lọc
       filtered.sort((a, b) => {
         switch (currentSort) {
           case "level_desc":
@@ -1996,7 +2054,10 @@
           </td>
           <td style="white-space:nowrap">${fmtAgo(a.lastSeenSec)}</td>
           <td style="white-space:nowrap">
-            <button class="del-btn" type="button" title="Xóa tài khoản này khỏi Firebase" data-fbkey="${esc(a.fbKey)}" data-name="${esc(a.displayUsername)}" data-uid="${esc(a.userId)}">🗑 Xóa</button>
+            <div class="action-btns">
+              <button class="reset-btn" type="button" title="Reset dữ liệu Tộc V3, V4 và Gạt cần bị kẹt trên Firebase" data-fbkey="${esc(a.fbKey)}" data-name="${esc(a.displayUsername)}" data-uid="${esc(a.userId)}">↺ Reset V3/V4</button>
+              <button class="del-btn" type="button" title="Xóa tài khoản này khỏi Firebase" data-fbkey="${esc(a.fbKey)}" data-name="${esc(a.displayUsername)}" data-uid="${esc(a.userId)}">🗑 Xóa</button>
+            </div>
           </td>
         </tr>
       `).join("");
@@ -2017,6 +2078,11 @@
       const dbgBtn = e.target.closest(".inv-debug-btn");
       if (dbgBtn) {
         alert("Trạng thái đọc dữ liệu từ Lua:\n" + (dbgBtn.dataset.debug || "Không có dữ liệu"));
+        return;
+      }
+      const resetBtn = e.target.closest(".reset-btn");
+      if (resetBtn) {
+        resetRaceState(resetBtn.dataset.fbkey, resetBtn.dataset.name || "", resetBtn.dataset.uid || "", resetBtn);
         return;
       }
       const delBtn = e.target.closest(".del-btn");
