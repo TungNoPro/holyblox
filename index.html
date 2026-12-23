@@ -80,6 +80,7 @@
       display: flex;
       align-items: center;
       gap: 14px;
+      min-width: 0;
     }
 
     .bf-brand-icon {
@@ -159,19 +160,35 @@
       font-weight: 700;
     }
 
-    .fleet-banner .big-num { font-size: 32px; font-weight: 800; margin-top: 4px; }
-    .reporting-pill { color: #34d399; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+    .fleet-banner .big-num {
+      font-size: clamp(24px, 2.5vw, 32px);
+      font-weight: 800;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
 
-    /* Metric cards mang phong cách icon nổi bật */
+    .reporting-pill {
+      color: #34d399;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Metric cards chống tràn số */
     .metrics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
       gap: 12px;
       margin-bottom: 24px;
     }
 
     .metric-card {
       position: relative;
+      min-width: 0;
       background: linear-gradient(180deg, rgba(20, 24, 35, 0.96), rgba(14, 17, 25, 0.98));
       border: 1px solid var(--border);
       border-radius: 13px;
@@ -201,6 +218,7 @@
       align-items: center;
       gap: 9px;
       min-height: 28px;
+      min-width: 0;
     }
 
     .metric-icon {
@@ -226,19 +244,42 @@
       font-size: 11px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.45px;
       color: #cbd5e1;
       line-height: 1.2;
+      min-width: 0;
+      overflow-wrap: break-word;
     }
 
     .metric-value {
-      font-size: 25px;
+      font-size: clamp(19px, 1.65vw, 24px);
       font-weight: 800;
       margin: 10px 0 3px;
       letter-spacing: -0.4px;
+      line-height: 1.18;
+      font-variant-numeric: tabular-nums;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .metric-sub { font-size: 11.5px; color: var(--muted); }
+    .metric-value.val-md {
+      font-size: clamp(16px, 1.35vw, 20px);
+    }
+
+    .metric-value.val-sm {
+      font-size: clamp(14px, 1.15vw, 17px);
+    }
+
+    .metric-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
     .accounts-heading { margin: 0 0 12px; font-size: 20px; font-weight: 800; }
 
@@ -356,7 +397,12 @@
       overflow-x: auto;
     }
 
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
 
     th, td {
       padding: 11px 10px;
@@ -423,10 +469,35 @@
       background: #1e293b;
     }
 
-    .stat-group { display: flex; gap: 12px; flex-wrap: nowrap; align-items: center; white-space: nowrap; }
-    .stat-item { display: flex; flex-direction: column; gap: 2px; }
-    .stat-k { font-size: 10px; color: var(--muted); text-transform: uppercase; display: inline-flex; align-items: center; gap: 3px; }
-    .stat-v { font-size: 12px; font-weight: 700; }
+    .stat-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: nowrap;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .stat-k {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .stat-v {
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
 
     .badge {
       display: inline-block;
@@ -613,6 +684,13 @@
     }
 
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
   </style>
 </head>
 <body>
@@ -668,7 +746,7 @@
           <div class="metric-title">Total beli</div>
         </div>
         <div class="metric-value" id="mBeli">0</div>
-        <div class="metric-sub">across fleet</div>
+        <div class="metric-sub" id="mBeliSub">across fleet</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #f43f5e;">
@@ -677,7 +755,7 @@
           <div class="metric-title">Total bounty</div>
         </div>
         <div class="metric-value" id="mBounty">0</div>
-        <div class="metric-sub">bounty / honor</div>
+        <div class="metric-sub" id="mBountySub">bounty / honor</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #a855f7;">
@@ -686,7 +764,7 @@
           <div class="metric-title">Total fragments</div>
         </div>
         <div class="metric-value" id="mFrag">0</div>
-        <div class="metric-sub">all accounts</div>
+        <div class="metric-sub" id="mFragSub">all accounts</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #fb7185;">
@@ -853,7 +931,6 @@
 
     const svgUri = (svg) => "data:image/svg+xml;utf8," + encodeURIComponent(svg.trim());
 
-    // Bộ icon đặc trưng sắc nét (SVG nội bộ, không bao giờ lỗi ảnh)
     const ICONS = {
       brand: svgUri(`
         <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
@@ -1159,6 +1236,42 @@
     };
 
     const fmtNum = (n) => Number(n || 0).toLocaleString("en-US");
+
+    const fmtCompact = (n) => {
+      const val = Number(n || 0);
+      const abs = Math.abs(val);
+      if (abs >= 1e12) return `${(val / 1e12).toFixed(2).replace(/\.?0+$/, "")}T`;
+      if (abs >= 1e9) return `${(val / 1e9).toFixed(2).replace(/\.?0+$/, "")}B`;
+      if (abs >= 1e6) return `${(val / 1e6).toFixed(2).replace(/\.?0+$/, "")}M`;
+      return fmtNum(val);
+    };
+
+    // Tự co cỡ chữ nếu chuỗi số dài để không bao giờ tràn khỏi thẻ
+    const setMetricVal = (elId, text, titleText) => {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const str = String(text ?? "0");
+      el.textContent = str;
+      el.title = titleText ? String(titleText) : str;
+      el.classList.remove("val-md", "val-sm");
+      if (str.length >= 12) {
+        el.classList.add("val-sm");
+      } else if (str.length >= 9) {
+        el.classList.add("val-md");
+      }
+    };
+
+    const setCompactMetric = (valId, subId, num, defaultSub) => {
+      const n = Number(num || 0);
+      const exact = fmtNum(n);
+      const display = Math.abs(n) >= 1e6 ? fmtCompact(n) : exact;
+      setMetricVal(valId, display, exact);
+      const subEl = document.getElementById(subId);
+      if (subEl) {
+        subEl.textContent = Math.abs(n) >= 1e6 ? exact : defaultSub;
+        subEl.title = exact;
+      }
+    };
 
     const fmtAgo = (ts) => {
       if (!ts) return "-";
@@ -1485,22 +1598,22 @@
       lastEnriched = enriched;
 
       document.getElementById("mOnline").textContent = `${onlineCount}/${accounts.length}`;
-      document.getElementById("mAvgLv").textContent = accounts.length ? Math.round(totalLv / accounts.length) : 0;
-      document.getElementById("mMaxLv").textContent = fmtNum(maxLv);
-      document.getElementById("mBeli").textContent = fmtNum(totalBeli);
-      document.getElementById("mBounty").textContent = fmtNum(totalBounty);
-      document.getElementById("mFrag").textContent = fmtNum(totalFrag);
-      document.getElementById("mMythic").textContent = fmtNum(totalMythic);
-      document.getElementById("mLegendary").textContent = fmtNum(totalLegendary);
-      document.getElementById("mGodhuman").textContent = fmtNum(godhumanCount);
-      document.getElementById("mCdk").textContent = fmtNum(cdkCount);
-      document.getElementById("mSoulGuitar").textContent = fmtNum(soulGuitarCount);
-      document.getElementById("mMirror").textContent = fmtNum(mirrorCount);
-      document.getElementById("mValkyrie").textContent = fmtNum(valkyrieCount);
-      document.getElementById("mLever").textContent = fmtNum(leverCount);
-      document.getElementById("mV3").textContent = fmtNum(totalV3Races);
+      setMetricVal("mAvgLv", fmtNum(accounts.length ? Math.round(totalLv / accounts.length) : 0));
+      setMetricVal("mMaxLv", fmtNum(maxLv));
+      setCompactMetric("mBeli", "mBeliSub", totalBeli, "across fleet");
+      setCompactMetric("mBounty", "mBountySub", totalBounty, "bounty / honor");
+      setCompactMetric("mFrag", "mFragSub", totalFrag, "all accounts");
+      setMetricVal("mMythic", fmtNum(totalMythic));
+      setMetricVal("mLegendary", fmtNum(totalLegendary));
+      setMetricVal("mGodhuman", fmtNum(godhumanCount));
+      setMetricVal("mCdk", fmtNum(cdkCount));
+      setMetricVal("mSoulGuitar", fmtNum(soulGuitarCount));
+      setMetricVal("mMirror", fmtNum(mirrorCount));
+      setMetricVal("mValkyrie", fmtNum(valkyrieCount));
+      setMetricVal("mLever", fmtNum(leverCount));
+      setMetricVal("mV3", fmtNum(totalV3Races));
       document.getElementById("mV3Sub").textContent = `${fmtNum(v3AccCount)} acc đã mở V3`;
-      document.getElementById("mV4").textContent = fmtNum(totalV4Races);
+      setMetricVal("mV4", fmtNum(totalV4Races));
       document.getElementById("mV4Sub").textContent = `${fmtNum(v4AccCount)} acc đã mở V4`;
 
       if (missingAvatarIds.length) {
@@ -1543,8 +1656,8 @@
           <td><strong>${fmtNum(a.level)}</strong></td>
           <td>
             <div class="stat-group">
-              <div class="stat-item"><span class="stat-k" style="color:#c084fc">ƒ Frags</span><span class="stat-v">${fmtNum(a.fragments)}</span></div>
-              <div class="stat-item"><span class="stat-k" style="color:#4ade80">$ Beli</span><span class="stat-v">${fmtNum(a.beli)}</span></div>
+              <div class="stat-item"><span class="stat-k" style="color:#c084fc">ƒ Frags</span><span class="stat-v" title="${fmtNum(a.fragments)}">${fmtNum(a.fragments)}</span></div>
+              <div class="stat-item"><span class="stat-k" style="color:#4ade80">$ Beli</span><span class="stat-v" title="${fmtNum(a.beli)}">${fmtCompact(a.beli)}</span></div>
               <div class="stat-item"><span class="stat-k">Race</span><span class="stat-v">${esc(a.currentRace)}</span></div>
             </div>
           </td>
