@@ -1,0 +1,1215 @@
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+LocalPlayer:WaitForChild("Data", 30)
+local Remotes = ReplicatedStorage:WaitForChild("Remotes", 20)
+local CommF = Remotes and Remotes:WaitForChild("CommF_", 15)
+
+local startTime = os.time()
+local FIREBASE_URL = "https://blox-status-default-rtdb.asia-southeast1.firebasedatabase.app"
+local SEND_INTERVAL = 60
+
+local EXACT_FRUITS = {
+	["rocket"] = { name = "Rocket", rarity = 0 },
+	["spin"] = { name = "Spin", rarity = 0 },
+	["blade"] = { name = "Blade", rarity = 0 },
+	["chop"] = { name = "Chop", rarity = 0 },
+	["spring"] = { name = "Spring", rarity = 0 },
+	["bomb"] = { name = "Bomb", rarity = 0 },
+	["smoke"] = { name = "Smoke", rarity = 0 },
+	["spike"] = { name = "Spike", rarity = 0 },
+	["flame"] = { name = "Flame", rarity = 1 },
+	["eagle"] = { name = "Eagle", rarity = 1 },
+	["falcon"] = { name = "Falcon", rarity = 1 },
+	["ice"] = { name = "Ice", rarity = 1 },
+	["sand"] = { name = "Sand", rarity = 1 },
+	["dark"] = { name = "Dark", rarity = 1 },
+	["diamond"] = { name = "Diamond", rarity = 1 },
+	["light"] = { name = "Light", rarity = 2 },
+	["rubber"] = { name = "Rubber", rarity = 2 },
+	["ghost"] = { name = "Ghost", rarity = 2 },
+	["barrier"] = { name = "Barrier", rarity = 2 },
+	["magma"] = { name = "Magma", rarity = 2 },
+	["quake"] = { name = "Quake", rarity = 3 },
+	["buddha"] = { name = "Buddha", rarity = 3 },
+	["love"] = { name = "Love", rarity = 3 },
+	["spider"] = { name = "Spider", rarity = 3 },
+	["sound"] = { name = "Sound", rarity = 3 },
+	["phoenix"] = { name = "Phoenix", rarity = 3 },
+	["portal"] = { name = "Portal", rarity = 3 },
+	["rumble"] = { name = "Rumble", rarity = 3 },
+	["lightning"] = { name = "Lightning", rarity = 3 },
+	["pain"] = { name = "Pain", rarity = 3 },
+	["blizzard"] = { name = "Blizzard", rarity = 3 },
+	["creation"] = { name = "Creation", rarity = 3 },
+	["gravity"] = { name = "Gravity", rarity = 4 },
+	["mammoth"] = { name = "Mammoth", rarity = 4 },
+	["t-rex"] = { name = "T-Rex", rarity = 4 },
+	["trex"] = { name = "T-Rex", rarity = 4 },
+	["dough"] = { name = "Dough", rarity = 4 },
+	["shadow"] = { name = "Shadow", rarity = 4 },
+	["venom"] = { name = "Venom", rarity = 4 },
+	["control"] = { name = "Control", rarity = 4 },
+	["gas"] = { name = "Gas", rarity = 4 },
+	["spirit"] = { name = "Spirit", rarity = 4 },
+	["leopard"] = { name = "Leopard", rarity = 4 },
+	["tiger"] = { name = "Tiger", rarity = 4 },
+	["yeti"] = { name = "Yeti", rarity = 4 },
+	["kitsune"] = { name = "Kitsune", rarity = 4 },
+	["dragon"] = { name = "Dragon", rarity = 4 },
+	["dragon (east)"] = { name = "Dragon (East)", rarity = 4 },
+	["dragon (west)"] = { name = "Dragon (West)", rarity = 4 },
+	["east dragon"] = { name = "Dragon (East)", rarity = 4 },
+	["west dragon"] = { name = "Dragon (West)", rarity = 4 }
+}
+
+local RACE_ALIAS = {
+	mink = "Rabbit",
+	rabbit = "Rabbit",
+	fishman = "Shark",
+	shark = "Shark",
+	skypiea = "Angel",
+	angel = "Angel",
+	human = "Human",
+	cyborg = "Cyborg",
+	ghoul = "Ghoul",
+	draco = "Draco"
+}
+
+local V3_ABILITY_BY_RACE = {
+	Human = "Last Resort",
+	Shark = "Water Body",
+	Angel = "Heavenly Blood",
+	Rabbit = "Agility",
+	Cyborg = "Energy Core",
+	Ghoul = "Heightened Senses",
+	Draco = "Primordial Reign"
+}
+
+local VALID_INV_TYPES = {
+	["blox fruit"] = true,
+	["bloxfruit"] = true,
+	["fruit"] = true,
+	["material"] = true,
+	["wear"] = true,
+	["accessory"] = true,
+	["sword"] = true,
+	["gun"] = true
+}
+
+local function getHttpRequest()
+	if type(request) == "function" then return request end
+	if type(http_request) == "function" then return http_request end
+	if type(syn) == "table" and type(syn.request) == "function" then return syn.request end
+	if type(http) == "table" and type(http.request) == "function" then return http.request end
+	return nil
+end
+
+local httpReq = getHttpRequest()
+local cachedAvatarUrl = ""
+
+local function getCommF()
+	if CommF and CommF.Parent then
+		return CommF
+	end
+	pcall(function()
+		local r = ReplicatedStorage:FindFirstChild("Remotes")
+		if r then
+			CommF = r:FindFirstChild("CommF_")
+		end
+	end)
+	return CommF
+end
+
+local function invokeRemoteWithTimeout(remoteObj, timeoutSec, a1, a2, a3, a4)
+	if not remoteObj then return nil, false, "no_remote" end
+
+	local finished = false
+	local okRes = false
+	local result = nil
+
+	task.spawn(function()
+		local ok, res = pcall(function()
+			if a4 ~= nil then
+				return remoteObj:InvokeServer(a1, a2, a3, a4)
+			elseif a3 ~= nil then
+				return remoteObj:InvokeServer(a1, a2, a3)
+			elseif a2 ~= nil then
+				return remoteObj:InvokeServer(a1, a2)
+			elseif a1 ~= nil then
+				return remoteObj:InvokeServer(a1)
+			else
+				return remoteObj:InvokeServer()
+			end
+		end)
+		okRes = ok
+		result = res
+		finished = true
+	end)
+
+	local elapsed = 0
+	local limit = timeoutSec or 5
+	while not finished and elapsed < limit do
+		task.wait(0.1)
+		elapsed = elapsed + 0.1
+	end
+
+	if not finished then
+		return nil, false, "timeout"
+	end
+	if okRes and result ~= nil then
+		return result, true, "ok"
+	end
+	return nil, false, okRes and "nil" or tostring(result)
+end
+
+local function safeInvoke(a1, a2, a3, a4)
+	local cf = getCommF()
+	if not cf then return nil, false, "no_commf" end
+	local lastErr = "nil"
+	for attempt = 1, 2 do
+		local res, ok, err = invokeRemoteWithTimeout(cf, 5, a1, a2, a3, a4)
+		if ok then
+			return res, true, "ok"
+		end
+		lastErr = err
+		if attempt < 2 then
+			task.wait(0.5)
+		end
+	end
+	return nil, false, lastErr
+end
+
+local function getDataValue(statName)
+	local val = nil
+	pcall(function()
+		local data = LocalPlayer:FindFirstChild("Data")
+		if data and data:FindFirstChild(statName) then
+			val = data[statName].Value
+		end
+	end)
+	return val
+end
+
+local function normalizeRace(rawRace)
+	local s = tostring(rawRace or "")
+	if s == "" then return "-" end
+	return RACE_ALIAS[string.lower(s)] or s
+end
+
+-- Rút gọn tên dạng "Dough-Dough", "Buddha-Buddha", "T-Rex-T-Rex"
+local function unwrapRepeatedName(rawName)
+	local s = tostring(rawName or "")
+	s = s:gsub("^%s+", ""):gsub("%s+$", "")
+	if s == "" then return "" end
+	local len = #s
+	if len >= 5 and len % 2 == 1 then
+		local mid = math.floor(len / 2) + 1
+		if s:sub(mid, mid) == "-" then
+			local left = s:sub(1, mid - 1)
+			local right = s:sub(mid + 1)
+			if string.lower(left) == string.lower(right) then
+				return left
+			end
+		end
+	end
+	return s
+end
+
+-- Khớp chính xác tên trái ác quỷ (hỗ trợ cả dạng Awakened / Fruit / X-X)
+local function matchExactFruit(rawText)
+	local s = tostring(rawText or "")
+	s = s:gsub("<[^>]+>", "")
+	s = s:gsub("^%s+", ""):gsub("%s+$", "")
+	if s == "" or #s > 48 then return nil, nil end
+
+	local inlineCount = nil
+	local stripped, cnt = s:match("^(.-)%s*%(?[xX](%d+)%)?$")
+	if stripped and cnt then
+		s = stripped:gsub("%s+$", "")
+		inlineCount = tonumber(cnt)
+	end
+
+	s = s:gsub("^[Aa]wakened%s+", "")
+	s = s:gsub("%s*%(?[Aa]wakened%)?$", "")
+	s = unwrapRepeatedName(s)
+
+	local noSuffix = s:gsub("%s+[Bb]lox%s+[Ff]ruit$", ""):gsub("%s+[Ff]ruit$", "")
+	noSuffix = noSuffix:gsub("^%s+", ""):gsub("%s+$", "")
+
+	local entry = EXACT_FRUITS[string.lower(noSuffix)]
+	if entry then
+		return entry, inlineCount
+	end
+	return nil, nil
+end
+
+local function countPlayerTools()
+	local total = 0
+	pcall(function()
+		local bp = LocalPlayer:FindFirstChild("Backpack")
+		if bp then
+			for _, obj in ipairs(bp:GetChildren()) do
+				if obj:IsA("Tool") then total = total + 1 end
+			end
+		end
+		local char = LocalPlayer.Character
+		if char then
+			for _, obj in ipairs(char:GetChildren()) do
+				if obj:IsA("Tool") then total = total + 1 end
+			end
+		end
+	end)
+	return total
+end
+
+local function hasExactTool(targetName)
+	local lowTarget = string.lower(targetName)
+	local found = false
+	pcall(function()
+		local containers = { LocalPlayer:FindFirstChild("Backpack"), LocalPlayer.Character }
+		for _, container in ipairs(containers) do
+			if container then
+				for _, obj in ipairs(container:GetChildren()) do
+					if obj:IsA("Tool") and string.lower(obj.Name) == lowTarget then
+						found = true
+						return
+					end
+				end
+			end
+		end
+	end)
+	return found
+end
+
+local function hasToolOrChild(targetName)
+	local lowTarget = string.lower(targetName)
+	local found = false
+	pcall(function()
+		local bp = LocalPlayer:FindFirstChild("Backpack")
+		if bp then
+			for _, obj in ipairs(bp:GetChildren()) do
+				if string.find(string.lower(obj.Name), lowTarget, 1, true) then
+					found = true
+					return
+				end
+			end
+		end
+		local char = LocalPlayer.Character
+		if char then
+			for _, obj in ipairs(char:GetChildren()) do
+				if string.find(string.lower(obj.Name), lowTarget, 1, true) then
+					found = true
+					return
+				end
+			end
+		end
+	end)
+	return found
+end
+
+-- Kiểm tra nút kỹ năng V3 trên ContextActionGui (Mobile/PC khi đã thức tỉnh V3)
+local function hasRaceV3SkillInContextGui(skillName)
+	if not skillName or skillName == "" then return false end
+	local lowSkill = string.lower(skillName)
+	local found = false
+	pcall(function()
+		local pg = LocalPlayer:FindFirstChild("PlayerGui")
+		local cag = pg and pg:FindFirstChild("ContextActionGui")
+		if not cag then return end
+		for _, desc in ipairs(cag:GetDescendants()) do
+			local nLow = string.lower(tostring(desc.Name or ""))
+			if nLow == lowSkill or nLow == "raceability" then
+				if not desc:IsA("GuiObject") or desc.Visible ~= false then
+					found = true
+					return
+				end
+			end
+			if (desc:IsA("TextLabel") or desc:IsA("TextButton")) and desc.Visible ~= false then
+				local tLow = string.lower(tostring(desc.Text or "")):gsub("^%s+", ""):gsub("%s+$", "")
+				if tLow == lowSkill then
+					found = true
+					return
+				end
+			end
+		end
+	end)
+	return found
+end
+
+-- Chỉ lấy trái ĐANG ĂN (ưu tiên tuyệt đối ToolTip == "Blox Fruit", tránh nhầm trái vật lý trên tay/túi)
+local function getEquippedFruitFromTools()
+	local eatenByTip = ""
+	local eatenByRepeated = ""
+	pcall(function()
+		local containers = { LocalPlayer.Character, LocalPlayer:FindFirstChild("Backpack") }
+		for _, container in ipairs(containers) do
+			if container then
+				for _, obj in ipairs(container:GetChildren()) do
+					if obj:IsA("Tool") then
+						local tip = string.lower(tostring(obj.ToolTip or ""))
+						local rawName = tostring(obj.Name or "")
+						local isPhysicalFruit = string.find(string.lower(rawName), " fruit", 1, true) ~= nil
+						local entry = matchExactFruit(rawName)
+
+						if tip == "blox fruit" and not isPhysicalFruit then
+							eatenByTip = entry and entry.name or unwrapRepeatedName(rawName)
+							return
+						end
+
+						if eatenByRepeated == "" and not isPhysicalFruit and string.find(rawName, "-", 1, true) and entry then
+							if string.lower(unwrapRepeatedName(rawName)) ~= string.lower(rawName) then
+								eatenByRepeated = entry.name
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+	if eatenByTip ~= "" then return eatenByTip, "tool_tip" end
+	if eatenByRepeated ~= "" then return eatenByRepeated, "tool_pair" end
+	return "", "none"
+end
+
+local function fetchAvatarUrl(userId)
+	if cachedAvatarUrl ~= "" or not httpReq then
+		return cachedAvatarUrl
+	end
+	pcall(function()
+		local res = httpReq({
+			Url = string.format(
+				"https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=%s&size=150x150&format=Png&isCircular=false",
+				tostring(userId)
+			),
+			Method = "GET"
+		})
+		local body = res and (res.Body or res.body)
+		if type(body) == "string" and body ~= "" then
+			local decoded = HttpService:JSONDecode(body)
+			if decoded and type(decoded.data) == "table" and decoded.data[1] and decoded.data[1].imageUrl then
+				cachedAvatarUrl = tostring(decoded.data[1].imageUrl)
+			end
+		end
+	end)
+	return cachedAvatarUrl
+end
+
+local function checkGodhuman()
+	if hasToolOrChild("Godhuman") then
+		return true, "tool"
+	end
+	local res, ok = safeInvoke("BuyGodhuman", true)
+	if res == 1 or res == "1" or res == true then
+		return true, "remote"
+	end
+	return false, ok and tostring(res) or "nil"
+end
+
+local function parseCountFromText(txt)
+	local s = tostring(txt or ""):gsub("<[^>]+>", ""):gsub("^%s+", ""):gsub("%s+$", "")
+	local c = s:match("^[xX]?(%d+)$")
+	if c then return tonumber(c) end
+	local c2 = s:match("^[xX](%d+)%s*/")
+	if c2 then return tonumber(c2) end
+	return nil
+end
+
+local function scanInventoryGui(addFruitFn, checkSpecialFn)
+	local hits = 0
+	local rootsFound = {}
+	local samples = {}
+	local sampleSeen = {}
+
+	local function pushSample(s)
+		if #samples >= 6 then return end
+		local clean = tostring(s or ""):gsub("%s+", " "):sub(1, 24)
+		if clean ~= "" and not sampleSeen[clean] then
+			sampleSeen[clean] = true
+			table.insert(samples, clean)
+		end
+	end
+
+	local function isTemplateOrHiddenTile(obj)
+		local nLow = string.lower(tostring(obj.Name or ""))
+		if string.find(nLow, "template", 1, true)
+			or string.find(nLow, "example", 1, true)
+			or string.find(nLow, "placeholder", 1, true)
+			or string.find(nLow, "sample", 1, true) then
+			return true
+		end
+		if obj:IsA("GuiObject") and obj.Visible == false then
+			return true
+		end
+		return false
+	end
+
+	local function hasTemplateAncestor(obj, stopRoot)
+		local cur = obj
+		while cur and cur ~= stopRoot do
+			local nLow = string.lower(tostring(cur.Name or ""))
+			if string.find(nLow, "template", 1, true) or string.find(nLow, "example", 1, true) then
+				return true
+			end
+			cur = cur.Parent
+		end
+		return false
+	end
+
+	local function inspectTile(tile, root)
+		if isTemplateOrHiddenTile(tile) or hasTemplateAncestor(tile, root) then
+			return
+		end
+
+		local tileTexts = {}
+		local foundCount = nil
+		local isShopTile = false
+		local fruitMatch = nil
+		local specialHit = false
+
+		local function examineString(str)
+			local s = tostring(str or ""):gsub("<[^>]+>", ""):gsub("^%s+", ""):gsub("%s+$", "")
+			if s == "" or #s > 50 then return end
+			local low = string.lower(s)
+
+			if string.find(low, "robux", 1, true)
+				or string.find(low, "buy", 1, true)
+				or string.find(low, "gift", 1, true)
+				or string.find(low, "permanent", 1, true)
+				or string.find(low, "in stock", 1, true)
+				or string.find(low, "out of stock", 1, true) then
+				isShopTile = true
+				return
+			end
+
+			local cnt = parseCountFromText(s)
+			if cnt ~= nil then
+				if foundCount == nil or cnt > foundCount then
+					foundCount = cnt
+				end
+				return
+			end
+
+			local fEntry, inlineCnt = matchExactFruit(s)
+			if fEntry then
+				fruitMatch = fEntry
+				if inlineCnt and (foundCount == nil or inlineCnt > foundCount) then
+					foundCount = inlineCnt
+				end
+			end
+
+			if checkSpecialFn(s) then
+				specialHit = true
+			end
+
+			table.insert(tileTexts, s)
+		end
+
+		examineString(tile.Name)
+		for _, desc in ipairs(tile:GetDescendants()) do
+			if not isTemplateOrHiddenTile(desc) then
+				if desc:IsA("TextLabel") or desc:IsA("TextButton") then
+					examineString(desc.Text)
+				end
+				if desc.Name ~= "" and desc.Name ~= "TextLabel" and desc.Name ~= "Frame" and desc.Name ~= "ImageLabel" then
+					examineString(desc.Name)
+				end
+			end
+		end
+
+		if isShopTile then return end
+		if foundCount ~= nil and foundCount <= 0 then return end
+
+		if fruitMatch then
+			addFruitFn(fruitMatch.name, foundCount or 1, fruitMatch.rarity)
+			hits = hits + 1
+		elseif specialHit then
+			hits = hits + 1
+		elseif #tileTexts > 0 then
+			pushSample(tileTexts[1])
+		end
+	end
+
+	pcall(function()
+		local pg = LocalPlayer:FindFirstChild("PlayerGui")
+		if not pg then return end
+
+		local targets = {}
+		local targetSet = {}
+		local function addTarget(obj)
+			if targetSet[obj] then return end
+			targetSet[obj] = true
+			table.insert(targets, obj)
+			if #rootsFound < 5 then
+				table.insert(rootsFound, obj.Name)
+			end
+		end
+
+		for _, sg in ipairs(pg:GetChildren()) do
+			local lowSg = string.lower(sg.Name)
+			if string.find(lowSg, "inventory", 1, true) then
+				addTarget(sg)
+			elseif sg.Name == "Main" then
+				for _, child in ipairs(sg:GetChildren()) do
+					local lowC = string.lower(child.Name)
+					if string.find(lowC, "inventory", 1, true) then
+						addTarget(child)
+					end
+				end
+			end
+		end
+
+		for _, root in ipairs(targets) do
+			local scannedTiles = false
+			for _, desc in ipairs(root:GetDescendants()) do
+				if desc:IsA("ScrollingFrame") then
+					for _, child in ipairs(desc:GetChildren()) do
+						if child:IsA("GuiObject") then
+							scannedTiles = true
+							inspectTile(child, root)
+						end
+					end
+				end
+			end
+
+			if not scannedTiles then
+				for _, desc in ipairs(root:GetDescendants()) do
+					if not isTemplateOrHiddenTile(desc) and not hasTemplateAncestor(desc, root) then
+						local str = (desc:IsA("TextLabel") or desc:IsA("TextButton")) and desc.Text or desc.Name
+						local fEntry, inlineCnt = matchExactFruit(str)
+						if fEntry then
+							addFruitFn(fEntry.name, inlineCnt or 1, fEntry.rarity)
+							hits = hits + 1
+						elseif checkSpecialFn(str) then
+							hits = hits + 1
+						elseif desc:IsA("TextLabel") and str ~= "" and #str <= 24 then
+							pushSample(str)
+						end
+					end
+				end
+			end
+		end
+	end)
+
+	local rootTag = #rootsFound > 0 and table.concat(rootsFound, ",") or "none"
+	local sampleTag = #samples > 0 and ("|" .. table.concat(samples, ",")) or ""
+	return hits, string.format("%d(%s%s)", hits, rootTag, sampleTag)
+end
+
+local function scanClientMemory(addFruitFn, checkSpecialFn)
+	if type(getgc) ~= "function" then
+		return 0, "no_getgc"
+	end
+
+	local ok, gcList = pcall(getgc, true)
+	if not ok or type(gcList) ~= "table" then
+		return 0, "gc_err"
+	end
+
+	local totalGc = #gcList
+	local tableCount = 0
+	local arrHits = 0
+	local dictHits = 0
+	local maxScan = math.min(totalGc, 100000)
+
+	for i = 1, maxScan do
+		local tbl = gcList[i]
+		if type(tbl) == "table" then
+			tableCount = tableCount + 1
+
+			local first = rawget(tbl, 1)
+			if type(first) == "table" then
+				local fName = rawget(first, "Name") or rawget(first, "name")
+				local fType = rawget(first, "Type") or rawget(first, "type")
+				if type(fName) == "string" and (fType == nil or (type(fType) == "string" and VALID_INV_TYPES[string.lower(fType)])) then
+					local len = #tbl
+					local isShop = (rawget(first, "Robux") ~= nil or rawget(first, "Cost") ~= nil or rawget(first, "Price") ~= nil or rawget(first, "OnSale") ~= nil)
+					local hasOwnedMarker = (rawget(first, "Count") ~= nil or rawget(first, "count") ~= nil or rawget(first, "Equipped") ~= nil or rawget(first, "Mastery") ~= nil)
+					if not isShop and hasOwnedMarker and len >= 1 and len <= 500 then
+						local fruitEntries = 0
+						local validEntries = 0
+						for j = 1, len do
+							local it = rawget(tbl, j)
+							if type(it) == "table" then
+								local n = rawget(it, "Name") or rawget(it, "name")
+								if type(n) == "string" then
+									local c = rawget(it, "Count") or rawget(it, "count")
+									if c == nil or (type(c) == "number" and c > 0) then
+										validEntries = validEntries + 1
+										local t = tostring(rawget(it, "Type") or rawget(it, "type") or "")
+										local lowT = string.lower(t)
+										if lowT == "blox fruit" or lowT == "bloxfruit" or lowT == "fruit" or matchExactFruit(n) then
+											fruitEntries = fruitEntries + 1
+										end
+									end
+								end
+							end
+						end
+						if validEntries >= 1 and fruitEntries <= 44 then
+							for j = 1, len do
+								local it = rawget(tbl, j)
+								if type(it) == "table" then
+									local n = rawget(it, "Name") or rawget(it, "name")
+									local t = tostring(rawget(it, "Type") or rawget(it, "type") or "")
+									local c = tonumber(rawget(it, "Count") or rawget(it, "count"))
+									local r = tonumber(rawget(it, "Rarity") or rawget(it, "rarity")) or -1
+									if type(n) == "string" and (c == nil or c > 0) then
+										arrHits = arrHits + 1
+										checkSpecialFn(n)
+										local lowT = string.lower(t)
+										local fEntry = matchExactFruit(n)
+										if fEntry and (lowT == "" or lowT == "blox fruit" or lowT == "bloxfruit" or lowT == "fruit") then
+											addFruitFn(fEntry.name, c or 1, r >= 0 and r or fEntry.rarity)
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+			elseif first == nil then
+				local matchedFruits = 0
+				local matchedSpecials = 0
+				local keyCount = 0
+				local looksLikeShop = false
+				local validValues = true
+
+				for k, v in pairs(tbl) do
+					keyCount = keyCount + 1
+					if keyCount > 300 then
+						validValues = false
+						break
+					end
+					if type(k) ~= "string" then
+						validValues = false
+						break
+					end
+					if type(v) == "number" then
+						if v < 0 or v > 99999 or v ~= math.floor(v) then
+							validValues = false
+							break
+						end
+						if v >= 1 then
+							if matchExactFruit(k) then
+								matchedFruits = matchedFruits + 1
+							else
+								local lk = string.lower(k)
+								if string.find(lk, "cursed dual katana", 1, true)
+									or string.find(lk, "mirror fractal", 1, true)
+									or string.find(lk, "valkyrie helm", 1, true)
+									or string.find(lk, "soul guitar", 1, true)
+									or string.find(lk, "skull guitar", 1, true) then
+									matchedSpecials = matchedSpecials + 1
+								end
+							end
+						end
+					elseif type(v) == "table" then
+						if rawget(v, "Robux") ~= nil or rawget(v, "Price") ~= nil or rawget(v, "Cost") ~= nil or rawget(v, "OnSale") ~= nil then
+							looksLikeShop = true
+							break
+						end
+						local cnt = tonumber(rawget(v, "Count") or rawget(v, "count") or rawget(v, "Amount"))
+						if cnt and cnt >= 1 and cnt <= 99999 then
+							if matchExactFruit(k) then
+								matchedFruits = matchedFruits + 1
+							else
+								local lk = string.lower(k)
+								if string.find(lk, "cursed dual katana", 1, true)
+									or string.find(lk, "mirror fractal", 1, true)
+									or string.find(lk, "valkyrie helm", 1, true)
+									or string.find(lk, "soul guitar", 1, true)
+									or string.find(lk, "skull guitar", 1, true) then
+									matchedSpecials = matchedSpecials + 1
+								end
+							end
+						end
+					end
+				end
+
+				if validValues and not looksLikeShop and matchedFruits <= 44 and (matchedFruits >= 1 or matchedSpecials >= 1) then
+					for k, v in pairs(tbl) do
+						local cnt = type(v) == "number" and v or (type(v) == "table" and tonumber(rawget(v, "Count") or rawget(v, "count") or rawget(v, "Amount")) or 0)
+						if cnt >= 1 and cnt <= 99999 then
+							dictHits = dictHits + 1
+							checkSpecialFn(k)
+							local fEntry = matchExactFruit(k)
+							if fEntry then
+								addFruitFn(fEntry.name, cnt, fEntry.rarity)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
+	return arrHits + dictHits, string.format("n=%d(t=%d),arr=%d,dict=%d", totalGc, tableCount, arrHits, dictHits)
+end
+
+local function parseInventory()
+	local fruitMap = {}
+	local hasCdk = hasToolOrChild("Cursed Dual Katana")
+	local hasSoulGuitar = hasToolOrChild("Soul Guitar") or hasToolOrChild("Skull Guitar")
+	local hasMirrorFractal = hasToolOrChild("Mirror Fractal")
+	local hasValkyrieHelm = hasToolOrChild("Valkyrie Helm") or hasToolOrChild("Valkyrie")
+	local equippedFruitFromInv = ""
+	local remoteItemsSeen = 0
+	local invStatus = "skip"
+	local fInvStatus = "skip"
+	local gcStatus = "skip"
+	local guiHits = 0
+	local guiStatus = "0"
+
+	local function checkSpecialName(rawName)
+		local low = string.lower(tostring(rawName or ""))
+		if low == "" then return false end
+		local matched = false
+		if string.find(low, "cursed dual katana", 1, true) or string.find(low, "curseddualkatana", 1, true) or low == "cdk" then
+			hasCdk = true
+			matched = true
+		end
+		if string.find(low, "soul guitar", 1, true) or string.find(low, "skull guitar", 1, true) or string.find(low, "soulguitar", 1, true) then
+			hasSoulGuitar = true
+			matched = true
+		end
+		if string.find(low, "mirror fractal", 1, true) or string.find(low, "mirrorfractal", 1, true) then
+			hasMirrorFractal = true
+			matched = true
+		end
+		if string.find(low, "valkyrie helm", 1, true) or string.find(low, "valkyriehelm", 1, true) or low == "valkyrie" then
+			hasValkyrieHelm = true
+			matched = true
+		end
+		return matched
+	end
+
+	local function addFruit(rawName, count, rarity)
+		local fEntry, inlineCnt = matchExactFruit(rawName)
+		if not fEntry then return end
+		local clean = fEntry.name
+		local key = string.lower(clean)
+		local c = tonumber(count) or inlineCnt or 1
+		if c < 1 then c = 1 end
+		local r = (tonumber(rarity) and tonumber(rarity) >= 0) and tonumber(rarity) or fEntry.rarity
+		local isMyth = (r == 4)
+		local isLeg = (r == 3)
+
+		local existing = fruitMap[key]
+		if not existing then
+			fruitMap[key] = {
+				name = clean,
+				count = c,
+				rarity = r,
+				isMyth = isMyth,
+				isLeg = isLeg
+			}
+		else
+			if c > existing.count then existing.count = c end
+			if r > existing.rarity then existing.rarity = r end
+			existing.isMyth = existing.isMyth or isMyth
+			existing.isLeg = (not existing.isMyth) and (existing.isLeg or isLeg)
+		end
+	end
+
+	local function inspectEntry(key, val, fromFruitEndpoint, depth)
+		depth = depth or 0
+		if depth > 4 then return end
+
+		if type(val) == "table" then
+			local rawName = val.Name or val.name or val.DisplayName or val.ItemName or val.Fruit or val.fruit
+			local name = tostring(rawName or (type(key) == "string" and key or ""))
+			local itemType = string.lower(tostring(val.Type or val.type or val.Category or val.category or ""))
+			local count = tonumber(val.Count or val.count or val.Amount or val.amount or val.Quantity or 1) or 1
+			local rarity = tonumber(val.Rarity or val.rarity or -1) or -1
+
+			if rawName == nil and val.Type == nil and val.type == nil and val.Count == nil then
+				local keyLow = string.lower(tostring(key or ""))
+				local subIsFruit = fromFruitEndpoint or string.find(keyLow, "fruit", 1, true) ~= nil
+				for subK, subV in pairs(val) do
+					inspectEntry(subK, subV, subIsFruit, depth + 1)
+				end
+				return
+			end
+
+			remoteItemsSeen = remoteItemsSeen + 1
+			checkSpecialName(name)
+
+			local isFruitEntry = fromFruitEndpoint or itemType == "blox fruit" or itemType == "bloxfruit" or itemType == "fruit"
+			if isFruitEntry or itemType == "" then
+				addFruit(name, count, rarity)
+				if val.Equipped == true or val.equipped == true then
+					local fEntry = matchExactFruit(name)
+					if fEntry then
+						equippedFruitFromInv = fEntry.name
+					end
+				end
+			end
+		elseif type(key) == "string" and (type(val) == "number" or val == true) then
+			remoteItemsSeen = remoteItemsSeen + 1
+			checkSpecialName(key)
+			addFruit(key, type(val) == "number" and val or 1, -1)
+		elseif type(val) == "string" and val ~= "" then
+			remoteItemsSeen = remoteItemsSeen + 1
+			checkSpecialName(val)
+			addFruit(val, 1, -1)
+		end
+	end
+
+	local inv, ok1, err1 = safeInvoke("getInventory")
+	if not ok1 then
+		inv, ok1, err1 = safeInvoke("GetInventory")
+	end
+	if ok1 and type(inv) == "table" then
+		local n1 = 0
+		for k, v in pairs(inv) do
+			n1 = n1 + 1
+			inspectEntry(k, v, false, 0)
+		end
+		invStatus = "ok(" .. tostring(n1) .. ")"
+	else
+		invStatus = "fail(" .. tostring(err1) .. ")"
+	end
+
+	task.wait(0.2)
+
+	local fruitInv, ok2, err2 = safeInvoke("getInventoryFruits")
+	if ok2 and type(fruitInv) == "table" then
+		local n2 = 0
+		for k, v in pairs(fruitInv) do
+			n2 = n2 + 1
+			inspectEntry(k, v, true, 0)
+		end
+		fInvStatus = "ok(" .. tostring(n2) .. ")"
+	else
+		fInvStatus = "fail(" .. tostring(err2) .. ")"
+	end
+
+	guiHits, guiStatus = scanInventoryGui(addFruit, checkSpecialName)
+
+	local gcHits = 0
+	if remoteItemsSeen == 0 then
+		gcHits, gcStatus = scanClientMemory(addFruit, checkSpecialName)
+	end
+
+	pcall(function()
+		local char = LocalPlayer.Character
+		if char then
+			for _, desc in ipairs(char:GetDescendants()) do
+				checkSpecialName(desc.Name)
+			end
+		end
+		local data = LocalPlayer:FindFirstChild("Data")
+		if data then
+			for _, desc in ipairs(data:GetDescendants()) do
+				checkSpecialName(desc.Name)
+				if desc:IsA("StringValue") then
+					checkSpecialName(desc.Value)
+				end
+			end
+		end
+	end)
+
+	local fruitsArr = {}
+	local mythicalCount = 0
+	local legendaryCount = 0
+	for _, entry in pairs(fruitMap) do
+		if entry.isMyth then
+			mythicalCount = mythicalCount + entry.count
+		elseif entry.isLeg then
+			legendaryCount = legendaryCount + entry.count
+		end
+		table.insert(fruitsArr, entry)
+	end
+
+	table.sort(fruitsArr, function(a, b)
+		if a.rarity ~= b.rarity then
+			return a.rarity > b.rarity
+		end
+		return a.name < b.name
+	end)
+
+	local fruitsList = {}
+	for _, f in ipairs(fruitsArr) do
+		local label = f.count > 1 and string.format("%s x%d", f.name, f.count) or f.name
+		table.insert(fruitsList, label)
+	end
+
+	local loaded = (remoteItemsSeen > 0) or (gcHits > 0) or (guiHits > 0)
+
+	return {
+		invLoaded = loaded,
+		fruits = fruitsList,
+		mythicalCount = mythicalCount,
+		legendaryCount = legendaryCount,
+		cdk = hasCdk,
+		soulGuitar = hasSoulGuitar,
+		mirrorFractal = hasMirrorFractal,
+		valkyrieHelm = hasValkyrieHelm,
+		equippedFruit = equippedFruitFromInv,
+		debugText = string.format(
+			"inv=%s | fInv=%s | gui=%s | gc=%s | fruits=%d",
+			invStatus, fInvStatus, guiStatus, gcStatus, #fruitsList
+		)
+	}
+end
+
+-- Chuẩn hóa nhận diện bậc tộc hiện tại:
+-- V4 -> "V4", V3 -> "V3", còn V2 hoặc V1 đều quy về "V1" (tuyệt đối không nhầm V2/Evolved thành V3)
+local function detectRaceAndLever()
+	local currentRace = normalizeRace(getDataValue("Race"))
+	if currentRace == "-" then
+		return "-", "V1", false, false, false, "no_race"
+	end
+
+	local hasV3 = false
+	local hasV4 = false
+	local pullLever = false
+	local v3Reason = "none"
+	local v4Reason = "none"
+	local leverReason = "none"
+
+	-- 1. Kiểm tra V4 trên tộc hiện tại
+	if hasExactTool("Awakening") then
+		hasV4 = true
+		v4Reason = "awakening_tool"
+	end
+
+	if not hasV4 then
+		pcall(function()
+			local char = LocalPlayer.Character
+			if char then
+				local rt = char:FindFirstChild("RaceTransformed")
+				if rt and rt:IsA("BoolValue") and rt.Value == true then
+					hasV4 = true
+					v4Reason = "transformed"
+					return
+				end
+			end
+			local raceObj = LocalPlayer:FindFirstChild("Data") and LocalPlayer.Data:FindFirstChild("Race")
+			if raceObj then
+				local cNode = raceObj:FindFirstChild("C")
+				if cNode then
+					local cv = tostring(cNode.Value or "")
+					local lowCv = string.lower(cv)
+					if cv ~= "" and lowCv ~= "0" and lowCv ~= "none" and lowCv ~= "false" then
+						hasV4 = true
+						v4Reason = "race_c:" .. cv
+					end
+				end
+			end
+		end)
+	end
+
+	-- 2. Kiểm tra đã gạt cần (Temple of Time / Mirage)
+	task.wait(0.15)
+	local doorRes, doorOk = safeInvoke("CheckTempleDoor")
+	if doorOk and doorRes == true then
+		pullLever = true
+		leverReason = "temple_door"
+	else
+		task.wait(0.15)
+		local progRes, progOk = safeInvoke("RaceV4Progress", "Check")
+		if progOk and type(progRes) == "number" and progRes >= 4 then
+			pullLever = true
+			leverReason = "v4prog:" .. tostring(progRes)
+		elseif hasV4 and currentRace ~= "Draco" then
+			pullLever = true
+			leverReason = "v4_" .. currentRace
+		else
+			leverReason = string.format("door=%s,prog=%s", tostring(doorRes), tostring(progRes))
+		end
+	end
+
+	-- 3. Kiểm tra V3 chính xác (BỎ Data.Race.Evolved vì Evolved là cờ của V2!)
+	if hasV4 then
+		hasV3 = true
+		v3Reason = "from_v4"
+	else
+		local v3Skill = V3_ABILITY_BY_RACE[currentRace]
+		if v3Skill and (hasExactTool(v3Skill) or hasRaceV3SkillInContextGui(v3Skill)) then
+			hasV3 = true
+			v3Reason = "skill:" .. v3Skill
+		else
+			-- Kiểm tra rõ giá trị Evolved chỉ khi nó ghi đích danh "V3" / "V4" (không nhận true/1/rỗng của V2)
+			pcall(function()
+				local raceObj = LocalPlayer:FindFirstChild("Data") and LocalPlayer.Data:FindFirstChild("Race")
+				if raceObj then
+					local ev = raceObj:FindFirstChild("Evolved")
+					if ev and ev:IsA("StringValue") then
+						local lowEv = string.lower(tostring(ev.Value or ""))
+						if string.find(lowEv, "v3", 1, true) or string.find(lowEv, "v4", 1, true) then
+							hasV3 = true
+							v3Reason = "ev_str:" .. tostring(ev.Value)
+						end
+					end
+				end
+			end)
+
+			if not hasV3 then
+				task.wait(0.15)
+				-- Trong Blox Fruits, Wenlocktoad("1") chỉ trả về -2 khi tộc hiện tại ĐÃ LÊN V3
+				local wCheck, wOk = safeInvoke("Wenlocktoad", "1")
+				if wOk and (wCheck == -2 or wCheck == "-2") then
+					hasV3 = true
+					v3Reason = "wenlock_-2"
+				else
+					v3Reason = "v1(w=" .. tostring(wCheck) .. ")"
+				end
+			end
+		end
+	end
+
+	-- Bậc hiển thị: V4 -> "V4", V3 -> "V3", còn V2 hay V1 đều quy về "V1"
+	local raceTier = hasV4 and "V4" or (hasV3 and "V3" or "V1")
+	local raceDbg = string.format("tier=%s | v3=%s | v4=%s | lever=%s", raceTier, v3Reason, v4Reason, leverReason)
+	return currentRace, raceTier, hasV3, hasV4, pullLever, raceDbg
+end
+
+local function sendHttpJson(url, method, bodyTable)
+	if not httpReq then return end
+	pcall(function()
+		local opts = {
+			Url = url,
+			Method = method,
+			Headers = { ["Content-Type"] = "application/json" }
+		}
+		if bodyTable ~= nil then
+			opts.Body = HttpService:JSONEncode(bodyTable)
+		end
+		httpReq(opts)
+	end)
+end
+
+local function patchJson(url, bodyTable)
+	sendHttpJson(url, "PATCH", bodyTable)
+end
+
+local function deleteJson(url)
+	sendHttpJson(url, "DELETE", nil)
+end
+
+local function pushStatus()
+	if not httpReq then return end
+	local myId = tostring(LocalPlayer.UserId)
+	local baseUrl = string.format("%s/accounts/%s", FIREBASE_URL, myId)
+
+	local invInfo = parseInventory()
+	task.wait(0.15)
+	local currentRace, raceTier, hasV3, hasV4, pullLever, raceDbg = detectRaceAndLever()
+	task.wait(0.15)
+	local hasGodhuman, ghDbg = checkGodhuman()
+	local avatarUrl = fetchAvatarUrl(LocalPlayer.UserId)
+
+	local rawDfData = tostring(getDataValue("DevilFruit") or "")
+	local dfSource = "none"
+	local equippedFruit = ""
+
+	if rawDfData ~= "" then
+		local dfEntry = matchExactFruit(rawDfData)
+		equippedFruit = dfEntry and dfEntry.name or unwrapRepeatedName(rawDfData)
+		dfSource = "data:" .. rawDfData
+	end
+
+	if equippedFruit == "" then
+		local toolFruit, toolSrc = getEquippedFruitFromTools()
+		if toolFruit ~= "" then
+			equippedFruit = toolFruit
+			dfSource = toolSrc .. ":" .. toolFruit
+		end
+	end
+
+	if equippedFruit == "" and invInfo.equippedFruit ~= "" then
+		equippedFruit = invInfo.equippedFruit
+		dfSource = "inv:" .. invInfo.equippedFruit
+	end
+
+	if equippedFruit == "" then
+		equippedFruit = "-"
+	end
+
+	local bountyVal = 0
+	pcall(function()
+		local ls = LocalPlayer:FindFirstChild("leaderstats")
+		local bh = ls and ls:FindFirstChild("Bounty/Honor")
+		if bh then
+			bountyVal = tonumber(bh.Value) or 0
+		end
+	end)
+
+	local fullDebug = string.format(
+		"%s | df=%s | %s | gh=%s",
+		invInfo.debugText, dfSource, raceDbg, tostring(ghDbg)
+	)
+
+	local payload = {
+		userId = LocalPlayer.UserId,
+		username = LocalPlayer.Name,
+		level = tonumber(getDataValue("Level") or 0) or 0,
+		beli = tonumber(getDataValue("Beli") or 0) or 0,
+		fragments = tonumber(getDataValue("Fragments") or 0) or 0,
+		bounty = bountyVal,
+		race = currentRace,
+		raceTier = raceTier,
+		devilFruit = equippedFruit,
+		godhuman = hasGodhuman,
+		pullLever = pullLever,
+		invDebug = fullDebug,
+		status = "Online",
+		uptime = os.time() - startTime,
+		lastSeen = os.time()
+	}
+
+	if avatarUrl ~= "" then
+		payload.avatarUrl = avatarUrl
+	end
+
+	if invInfo.invLoaded then
+		payload.fruits = invInfo.fruits
+		payload.mythicalCount = invInfo.mythicalCount
+		payload.legendaryCount = invInfo.legendaryCount
+		payload.cdk = invInfo.cdk
+		payload.soulGuitar = invInfo.soulGuitar
+		payload.mirrorFractal = invInfo.mirrorFractal
+		payload.valkyrieHelm = invInfo.valkyrieHelm
+	else
+		if invInfo.cdk then payload.cdk = true end
+		if invInfo.soulGuitar then payload.soulGuitar = true end
+		if invInfo.mirrorFractal then payload.mirrorFractal = true end
+		if invInfo.valkyrieHelm then payload.valkyrieHelm = true end
+	end
+
+	patchJson(baseUrl .. ".json", payload)
+
+	-- Đồng bộ chuẩn tộc V3 / V4: nếu tộc hiện tại chỉ là V1/V2 -> tự dọn nhãn V3/V4 sai từ bản cũ trên Firebase
+	local toolsLoaded = countPlayerTools() > 0
+	if currentRace ~= "-" then
+		if hasV3 then
+			patchJson(baseUrl .. "/raceV3.json", { [currentRace] = true })
+		elseif toolsLoaded then
+			deleteJson(string.format("%s/raceV3/%s.json", baseUrl, currentRace))
+		end
+
+		if hasV4 then
+			patchJson(baseUrl .. "/raceV4.json", { [currentRace] = true })
+		elseif toolsLoaded then
+			deleteJson(string.format("%s/raceV4/%s.json", baseUrl, currentRace))
+		end
+	end
+end
+
+task.spawn(function()
+	local waited = 0
+	while (not LocalPlayer.Team or not LocalPlayer.Character) and waited < 20 do
+		task.wait(1)
+		waited = waited + 1
+	end
+	task.wait(2)
+	pcall(pushStatus)
+	task.wait(12)
+	while true do
+		pcall(pushStatus)
+		task.wait(SEND_INTERVAL)
+	end
+end)
