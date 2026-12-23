@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TrackStat • Blox Fleet Metrics</title>
+  <title>TrackStat • Blox Fleet Metrics Pro</title>
   <style>
     :root {
       --bg: #07090e;
@@ -17,6 +17,7 @@
       --blue: #3b82f6;
       --amber: #f59e0b;
       --cyan: #06b6d4;
+      --indigo: #6366f1;
     }
 
     * {
@@ -63,7 +64,7 @@
     .container {
       position: relative;
       z-index: 1;
-      max-width: 1740px;
+      max-width: 1840px;
       margin: 0 auto;
     }
 
@@ -148,6 +149,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 12px;
       margin-bottom: 14px;
     }
@@ -165,8 +167,37 @@
       font-weight: 800;
       margin-top: 4px;
       font-variant-numeric: tabular-nums;
-      overflow-wrap: anywhere;
     }
+
+    .banner-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .sea-summary {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .sea-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .sea-1 { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.32); color: #7dd3fc; }
+    .sea-2 { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.32); color: #fcd34d; }
+    .sea-3 { background: rgba(168, 85, 247, 0.16); border-color: rgba(168, 85, 247, 0.34); color: #d8b4fe; }
 
     .reporting-pill {
       color: #34d399;
@@ -180,8 +211,8 @@
 
     .metrics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 11px;
       margin-bottom: 24px;
     }
 
@@ -191,7 +222,7 @@
       background: linear-gradient(180deg, rgba(20, 24, 35, 0.96), rgba(14, 17, 25, 0.98));
       border: 1px solid var(--border);
       border-radius: 13px;
-      padding: 13px 14px;
+      padding: 12px 13px;
       overflow: hidden;
       transition: transform 0.16s ease, border-color 0.16s ease;
     }
@@ -215,7 +246,7 @@
     .metric-head {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       min-height: 28px;
       min-width: 0;
     }
@@ -240,7 +271,7 @@
     }
 
     .metric-title {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.45px;
@@ -251,9 +282,9 @@
     }
 
     .metric-value {
-      font-size: clamp(19px, 1.65vw, 24px);
+      font-size: clamp(18px, 1.55vw, 23px);
       font-weight: 800;
-      margin: 10px 0 3px;
+      margin: 9px 0 3px;
       letter-spacing: -0.4px;
       line-height: 1.18;
       font-variant-numeric: tabular-nums;
@@ -263,11 +294,11 @@
       text-overflow: ellipsis;
     }
 
-    .metric-value.val-md { font-size: clamp(16px, 1.35vw, 20px); }
-    .metric-value.val-sm { font-size: clamp(14px, 1.15vw, 17px); }
+    .metric-value.val-md { font-size: clamp(15px, 1.3vw, 19px); }
+    .metric-value.val-sm { font-size: clamp(13px, 1.1vw, 16px); }
 
     .metric-sub {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
@@ -297,7 +328,7 @@
 
     input[type="text"] {
       flex: 1;
-      min-width: 220px;
+      min-width: 210px;
       padding: 9px 13px;
       border-radius: 9px;
       border: 1px solid var(--border);
@@ -312,7 +343,7 @@
     }
 
     select.ctrl-select {
-      padding: 9px 11px;
+      padding: 9px 10px;
       border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--card);
@@ -323,13 +354,13 @@
     }
 
     .btn {
-      padding: 9px 13px;
+      padding: 9px 12px;
       border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
       cursor: pointer;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
@@ -339,6 +370,7 @@
 
     .btn:hover { border-color: #4b5563; }
     .btn.active { background: var(--blue); border-color: var(--blue); }
+    .btn.stuck-filter.active { background: var(--amber); border-color: var(--amber); color: #111827; }
 
     .btn.refresh-btn {
       background: #162238;
@@ -346,11 +378,7 @@
       color: #93c5fd;
     }
 
-    .btn.refresh-btn:hover {
-      background: #2563eb;
-      border-color: #2563eb;
-      color: #ffffff;
-    }
+    .btn.refresh-btn:hover { background: #2563eb; border-color: #2563eb; color: #ffffff; }
 
     .btn.export-btn {
       background: #142620;
@@ -358,22 +386,27 @@
       color: #6ee7b7;
     }
 
-    .btn.export-btn:hover {
-      background: #059669;
-      border-color: #059669;
-      color: #ffffff;
+    .btn.export-btn:hover { background: #059669; border-color: #059669; color: #ffffff; }
+
+    .btn.discord-btn {
+      background: #1c1d3d;
+      border-color: #3a3d7a;
+      color: #a5b4fc;
     }
+
+    .btn.discord-btn:hover { background: #4f46e5; border-color: #4f46e5; color: #ffffff; }
+    .btn.discord-btn.enabled { background: rgba(79, 70, 229, 0.25); border-color: #6366f1; color: #c7d2fe; }
 
     .filter-chips {
       display: flex;
-      gap: 7px;
+      gap: 6px;
       flex-wrap: wrap;
       align-items: center;
       margin-bottom: 14px;
     }
 
     .chip-label {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--muted);
       font-weight: 700;
       text-transform: uppercase;
@@ -384,29 +417,20 @@
     .chip-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
+      gap: 5px;
+      padding: 5px 9px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--card);
       color: #cbd5e1;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s ease;
     }
 
-    .chip-btn img {
-      width: 15px;
-      height: 15px;
-      border-radius: 3px;
-    }
-
-    .chip-btn:hover {
-      border-color: #475569;
-      color: #ffffff;
-    }
-
+    .chip-btn img { width: 14px; height: 14px; border-radius: 3px; }
+    .chip-btn:hover { border-color: #475569; color: #ffffff; }
     .chip-btn.active {
       background: rgba(59, 130, 246, 0.22);
       border-color: #3b82f6;
@@ -415,12 +439,12 @@
     }
 
     .chip-clear {
-      padding: 6px 10px;
+      padding: 5px 10px;
       border-radius: 999px;
       border: 1px solid rgba(239, 68, 68, 0.35);
       background: rgba(239, 68, 68, 0.12);
       color: #fca5a5;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
       display: none;
@@ -433,11 +457,11 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 12px;
+      padding: 8px 11px;
       border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--card);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       user-select: none;
@@ -446,8 +470,8 @@
     .toggle-wrap input { display: none; }
 
     .toggle-pill {
-      width: 36px;
-      height: 20px;
+      width: 34px;
+      height: 19px;
       border-radius: 999px;
       background: #374151;
       position: relative;
@@ -460,15 +484,15 @@
       position: absolute;
       top: 2px;
       left: 2px;
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       border-radius: 50%;
       background: #ffffff;
       transition: transform 0.18s ease;
     }
 
     .toggle-wrap input:checked + .toggle-pill { background: var(--green); }
-    .toggle-wrap input:checked + .toggle-pill::after { transform: translateX(16px); }
+    .toggle-wrap input:checked + .toggle-pill::after { transform: translateX(15px); }
 
     .table-wrap {
       background: var(--card);
@@ -480,50 +504,37 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13px;
+      font-size: 12.5px;
       font-variant-numeric: tabular-nums;
     }
 
     th, td {
-      padding: 11px 10px;
+      padding: 10px 9px;
       text-align: left;
       border-bottom: 1px solid var(--border);
       vertical-align: middle;
     }
 
     tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+    tbody tr.row-stuck { background: rgba(245, 158, 11, 0.045); }
 
     th {
       color: var(--muted);
-      font-size: 11px;
+      font-size: 10.5px;
       text-transform: uppercase;
       letter-spacing: 0.45px;
       background: var(--card-2);
       white-space: nowrap;
     }
 
-    th.sortable {
-      cursor: pointer;
-      user-select: none;
-    }
-
+    th.sortable { cursor: pointer; user-select: none; }
     th.sortable:hover { color: #ffffff; }
 
-    .th-with-icon {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .th-icon {
-      width: 16px;
-      height: 16px;
-      border-radius: 4px;
-      vertical-align: middle;
-    }
+    .th-with-icon { display: inline-flex; align-items: center; gap: 5px; }
+    .th-icon { width: 15px; height: 15px; border-radius: 4px; vertical-align: middle; }
 
     .sub-th {
-      font-size: 10px;
+      font-size: 9.5px;
       color: #64748b;
       text-transform: none;
       margin-top: 3px;
@@ -531,7 +542,7 @@
       gap: 12px;
     }
 
-    .acc-cell { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .acc-cell { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
     .avatar-wrap { position: relative; width: 42px; height: 42px; flex-shrink: 0; }
     .avatar-img {
       width: 42px;
@@ -554,42 +565,42 @@
       background: #1e293b;
     }
 
-    .stat-group {
+    .acc-meta-row {
       display: flex;
-      gap: 12px;
-      flex-wrap: nowrap;
       align-items: center;
-      white-space: nowrap;
+      gap: 5px;
+      margin-top: 3px;
     }
 
-    .stat-item {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
-
-    .stat-k {
-      font-size: 10px;
-      color: var(--muted);
-      text-transform: uppercase;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-    }
-
-    .stat-v {
-      font-size: 12px;
+    .tag-select {
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #181e2c;
+      color: #cbd5e1;
+      font-size: 10.5px;
       font-weight: 700;
-      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      max-width: 112px;
     }
+
+    .tag-select.t-farm { background: rgba(59, 130, 246, 0.16); border-color: rgba(59, 130, 246, 0.35); color: #93c5fd; }
+    .tag-select.t-sell { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.35); color: #6ee7b7; }
+    .tag-select.t-sold { background: rgba(148, 163, 184, 0.16); border-color: rgba(148, 163, 184, 0.35); color: #cbd5e1; }
+    .tag-select.t-vip { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.38); color: #fde68a; }
+    .tag-select.t-rig { background: rgba(139, 92, 246, 0.18); border-color: rgba(139, 92, 246, 0.35); color: #ddd6fe; }
+
+    .stat-group { display: flex; gap: 11px; flex-wrap: nowrap; align-items: center; white-space: nowrap; }
+    .stat-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .stat-k { font-size: 9.5px; color: var(--muted); text-transform: uppercase; display: inline-flex; align-items: center; gap: 3px; }
+    .stat-v { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
     .tier-tag {
       display: inline-block;
       margin-left: 4px;
       padding: 1px 5px;
       border-radius: 5px;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 800;
       vertical-align: middle;
     }
@@ -597,9 +608,30 @@
     .tier-v1 { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
     .tier-v3 { background: rgba(96, 165, 250, 0.18); color: #60a5fa; }
     .tier-v4 { background: rgba(168, 85, 247, 0.22); color: #c084fc; }
+    .tier-full { background: linear-gradient(90deg, rgba(168,85,247,0.32), rgba(245,158,11,0.3)); color: #fde047; border: 1px solid rgba(250,204,21,0.35); }
+
+    .df-cell { white-space: nowrap; }
+    .df-name { font-weight: 700; color: #f8fafc; }
+    .mastery-sub { font-size: 10.5px; color: #94a3b8; margin-top: 2px; }
+
+    .loadout-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 145px;
+      white-space: nowrap;
+      font-size: 11.5px;
+    }
+
+    .lo-row { display: flex; align-items: center; gap: 5px; }
+    .lo-k { font-size: 9.5px; font-weight: 800; color: #64748b; width: 14px; text-transform: uppercase; }
+    .lo-v { color: #e2e8f0; font-weight: 600; max-width: 118px; overflow: hidden; text-overflow: ellipsis; }
+    .lo-m { color: #38bdf8; font-size: 10.5px; font-weight: 700; }
 
     .badge {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       padding: 3px 9px;
       border-radius: 999px;
       font-size: 11px;
@@ -608,88 +640,58 @@
     }
 
     .on { background: rgba(34, 197, 94, 0.16); color: var(--green); }
+    .stuck { background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.4); color: #fbbf24; }
     .off { background: rgba(239, 68, 68, 0.16); color: var(--red); }
 
     .status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 3px 8px;
+      gap: 4px;
+      padding: 3px 7px;
       border-radius: 7px;
       font-weight: 700;
-      font-size: 11.5px;
+      font-size: 11px;
       white-space: nowrap;
     }
 
-    .status-pill img {
-      width: 14px;
-      height: 14px;
-      border-radius: 3px;
+    .status-pill img { width: 13px; height: 13px; border-radius: 3px; }
+
+    .pill-yes { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.28); color: #34d399; }
+    .pill-sang { background: rgba(220, 38, 38, 0.18); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .pill-cdk { background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(244, 63, 94, 0.3); color: #fb7185; }
+    .pill-sg { background: rgba(132, 204, 22, 0.16); border: 1px solid rgba(132, 204, 22, 0.3); color: #a3e635; }
+    .pill-mf { background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.3); color: #38bdf8; }
+    .pill-vh { background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24; }
+    .pill-lever { background: rgba(6, 182, 212, 0.16); border: 1px solid rgba(6, 182, 212, 0.3); color: #22d3ee; }
+    .pill-extra { background: rgba(99, 102, 241, 0.16); border: 1px solid rgba(99, 102, 241, 0.32); color: #c7d2fe; }
+    .pill-no { background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.16); color: #9ca3af; font-weight: 600; }
+
+    .weapons-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-width: 112px;
+      max-width: 195px;
     }
 
-    .pill-yes {
-      background: rgba(16, 185, 129, 0.16);
-      border: 1px solid rgba(16, 185, 129, 0.28);
-      color: #34d399;
-    }
-
-    .pill-cdk {
-      background: rgba(244, 63, 94, 0.16);
-      border: 1px solid rgba(244, 63, 94, 0.3);
-      color: #fb7185;
-    }
-
-    .pill-sg {
-      background: rgba(132, 204, 22, 0.16);
-      border: 1px solid rgba(132, 204, 22, 0.3);
-      color: #a3e635;
-    }
-
-    .pill-mf {
-      background: rgba(56, 189, 248, 0.16);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      color: #38bdf8;
-    }
-
-    .pill-vh {
-      background: rgba(245, 158, 11, 0.16);
-      border: 1px solid rgba(245, 158, 11, 0.3);
-      color: #fbbf24;
-    }
-
-    .pill-lever {
-      background: rgba(6, 182, 212, 0.16);
-      border: 1px solid rgba(6, 182, 212, 0.3);
-      color: #22d3ee;
-    }
-
-    .pill-no {
-      background: rgba(239, 68, 68, 0.08);
-      border: 1px solid rgba(239, 68, 68, 0.16);
-      color: #9ca3af;
-      font-weight: 600;
-    }
-
-    select.fruit-select, select.race-select {
-      padding: 5px 8px;
+    select.fruit-select, select.race-select, select.mat-select {
+      padding: 5px 7px;
       border-radius: 7px;
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--text);
-      font-size: 12px;
+      font-size: 11.5px;
       cursor: pointer;
     }
 
-    select.fruit-select { min-width: 155px; max-width: 210px; }
+    select.fruit-select { min-width: 148px; max-width: 195px; }
     select.fruit-select.has-items { border-color: #3b4f78; color: #e2e8f0; }
-    select.race-select { min-width: 124px; max-width: 155px; }
+    select.mat-select { min-width: 138px; max-width: 185px; }
+    select.mat-select.has-items { border-color: #4f46e5; color: #c7d2fe; }
+    select.race-select { min-width: 118px; max-width: 148px; }
     select.race-select.has-items { border-color: #2f4368; color: #93c5fd; }
 
-    .inline-dd-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
+    .inline-dd-wrap { display: inline-flex; align-items: center; gap: 4px; }
 
     .mini-edit-btn {
       padding: 4px 6px;
@@ -702,27 +704,10 @@
       line-height: 1;
     }
 
-    .mini-edit-btn:hover {
-      background: var(--blue);
-      border-color: var(--blue);
-      color: #ffffff;
-    }
+    .mini-edit-btn:hover { background: var(--blue); border-color: var(--blue); color: #ffffff; }
 
-    .note-box {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 170px;
-    }
-
-    .note-text {
-      color: #e5e7eb;
-      font-size: 12px;
-      max-width: 135px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+    .note-box { display: flex; align-items: center; gap: 6px; min-width: 155px; }
+    .note-text { color: #e5e7eb; font-size: 12px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .edit-btn {
       padding: 4px 8px;
@@ -738,66 +723,44 @@
 
     .edit-btn:hover { background: var(--blue); color: #fff; }
 
-    .action-btns {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
+    .action-btns { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 
     .reset-btn {
-      padding: 5px 9px;
+      padding: 5px 8px;
       border-radius: 7px;
       border: 1px solid rgba(245, 158, 11, 0.35);
       background: rgba(245, 158, 11, 0.12);
       color: #fbbf24;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
-    .reset-btn:hover {
-      background: var(--amber);
-      border-color: var(--amber);
-      color: #111827;
-    }
-
+    .reset-btn:hover { background: var(--amber); border-color: var(--amber); color: #111827; }
     .reset-btn:disabled { opacity: 0.5; cursor: wait; }
 
     .del-btn {
-      padding: 5px 10px;
+      padding: 5px 9px;
       border-radius: 7px;
       border: 1px solid rgba(239, 68, 68, 0.35);
       background: rgba(239, 68, 68, 0.12);
       color: #f87171;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
-    .del-btn:hover {
-      background: var(--red);
-      border-color: var(--red);
-      color: #ffffff;
-    }
-
+    .del-btn:hover { background: var(--red); border-color: var(--red); color: #ffffff; }
     .del-btn:disabled { opacity: 0.5; cursor: wait; }
 
-    .empty-row {
-      text-align: center;
-      color: var(--muted);
-      padding: 26px 12px;
-      font-size: 13px;
-    }
+    .empty-row { text-align: center; color: var(--muted); padding: 26px 12px; font-size: 13px; }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(0, 0, 0, 0.68);
       display: none;
       align-items: center;
       justify-content: center;
@@ -809,15 +772,15 @@
 
     .modal-box {
       width: 100%;
-      max-width: 390px;
+      max-width: 440px;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 13px;
       padding: 18px;
     }
 
     .modal-title { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
-    .modal-sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+    .modal-sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; line-height: 1.45; }
 
     .race-checks {
       display: grid;
@@ -838,7 +801,19 @@
       font-size: 13px;
     }
 
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .field-group { margin-bottom: 12px; }
+    .field-label { display: block; font-size: 11.5px; font-weight: 700; color: #cbd5e1; margin-bottom: 5px; }
+    .field-input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 12.5px;
+    }
+
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 
     @media (max-width: 640px) {
       body { padding: 12px; }
@@ -854,13 +829,14 @@
       <div class="header-left">
         <img id="bfBrandIcon" class="bf-brand-icon" alt="Blox Fruits" />
         <div>
-          <div class="header-tag"># TrackStat • Fleet Metrics</div>
+          <div class="header-tag"># TrackStat Pro • Fleet Metrics</div>
           <h1>TrackStat Blox Fruits</h1>
           <div class="subtitle" id="lastRefresh">Đang kết nối dữ liệu từ Firebase...</div>
         </div>
       </div>
       <div class="header-actions">
         <span class="live-badge"><span class="live-dot"></span>Session live</span>
+        <button class="btn discord-btn" id="discordModalBtn" type="button">🔔 Discord Alert</button>
         <button class="btn export-btn" id="exportCsvBtn" type="button">⬇ Export Excel (CSV)</button>
         <button class="btn refresh-btn" id="manualRefreshBtn" type="button">↻ Refresh</button>
       </div>
@@ -871,143 +847,141 @@
         <div class="label">Online / Total Accounts</div>
         <div class="big-num" id="mOnline">0/0</div>
       </div>
-      <div class="reporting-pill"><span class="live-dot"></span>reporting now</div>
+      <div class="banner-right">
+        <div class="sea-summary" id="seaSummary">
+          <span class="sea-pill sea-1">Sea 1: 0</span>
+          <span class="sea-pill sea-2">Sea 2: 0</span>
+          <span class="sea-pill sea-3">Sea 3: 0</span>
+        </div>
+        <div class="reporting-pill"><span class="live-dot"></span>reporting now</div>
+      </div>
     </div>
 
     <div class="metrics-grid">
       <div class="metric-card" style="--accent-line: #38bdf8;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="avgLevel" alt="avg" /></span>
-          <div class="metric-title">Avg level</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="avgLevel" alt="avg" /></span><div class="metric-title">Avg level</div></div>
         <div class="metric-value" id="mAvgLv">0</div>
         <div class="metric-sub">per account</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #f59e0b;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="maxLevel" alt="max" /></span>
-          <div class="metric-title">Max level</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="maxLevel" alt="max" /></span><div class="metric-title">Max level</div></div>
         <div class="metric-value" id="mMaxLv">0</div>
         <div class="metric-sub">highest in fleet</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #22c55e;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="beli" alt="beli" /></span>
-          <div class="metric-title">Total beli</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="beli" alt="beli" /></span><div class="metric-title">Total beli</div></div>
         <div class="metric-value" id="mBeli">0</div>
         <div class="metric-sub" id="mBeliSub">across fleet</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #f43f5e;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="bounty" alt="bounty" /></span>
-          <div class="metric-title">Total bounty</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="bounty" alt="bounty" /></span><div class="metric-title">Total bounty</div></div>
         <div class="metric-value" id="mBounty">0</div>
         <div class="metric-sub" id="mBountySub">bounty / honor</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #a855f7;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="fragments" alt="frag" /></span>
-          <div class="metric-title">Total fragments</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="fragments" alt="frag" /></span><div class="metric-title">Total fragments</div></div>
         <div class="metric-value" id="mFrag">0</div>
         <div class="metric-sub" id="mFragSub">all accounts</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #fb7185;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="mythical" alt="mythical" /></span>
-          <div class="metric-title">Mythical fruits</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="mythical" alt="mythical" /></span><div class="metric-title">Mythical fruits</div></div>
         <div class="metric-value" id="mMythic">0</div>
         <div class="metric-sub">mythic+ owned</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #facc15;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="legendary" alt="legendary" /></span>
-          <div class="metric-title">Legendary fruits</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="legendary" alt="legendary" /></span><div class="metric-title">Legendary fruits</div></div>
         <div class="metric-value" id="mLegendary">0</div>
         <div class="metric-sub">legendary owned</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #10b981;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="godhuman" alt="godhuman" /></span>
-          <div class="metric-title">Godhuman</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="godhuman" alt="godhuman" /></span><div class="metric-title">Godhuman</div></div>
         <div class="metric-value" id="mGodhuman">0</div>
         <div class="metric-sub">accounts unlocked</div>
       </div>
 
+      <div class="metric-card" style="--accent-line: #dc2626;">
+        <div class="metric-head"><span class="metric-icon"><img data-icon="sanguine" alt="sanguine" /></span><div class="metric-title">Sanguine Art</div></div>
+        <div class="metric-value" id="mSanguine">0</div>
+        <div class="metric-sub">accounts unlocked</div>
+      </div>
+
       <div class="metric-card" style="--accent-line: #e11d48;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="cdk" alt="cdk" /></span>
-          <div class="metric-title">CDK</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="cdk" alt="cdk" /></span><div class="metric-title">CDK</div></div>
         <div class="metric-value" id="mCdk">0</div>
         <div class="metric-sub">cursed dual katana</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #84cc16;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="soulGuitar" alt="sg" /></span>
-          <div class="metric-title">Soul Guitar</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="soulGuitar" alt="sg" /></span><div class="metric-title">Soul Guitar</div></div>
         <div class="metric-value" id="mSoulGuitar">0</div>
         <div class="metric-sub">accounts unlocked</div>
       </div>
 
+      <div class="metric-card" style="--accent-line: #38bdf8;">
+        <div class="metric-head"><span class="metric-icon"><img data-icon="sharkAnchor" alt="sa" /></span><div class="metric-title">Shark Anchor</div></div>
+        <div class="metric-value" id="mSharkAnchor">0</div>
+        <div class="metric-sub">sea beast weapon</div>
+      </div>
+
+      <div class="metric-card" style="--accent-line: #14b8a6;">
+        <div class="metric-head"><span class="metric-icon"><img data-icon="ttk" alt="ttk" /></span><div class="metric-title">TTK</div></div>
+        <div class="metric-value" id="mTtk">0</div>
+        <div class="metric-sub">true triple katana</div>
+      </div>
+
+      <div class="metric-card" style="--accent-line: #f97316;">
+        <div class="metric-head"><span class="metric-icon"><img data-icon="hallowScythe" alt="hs" /></span><div class="metric-title">Hallow Scythe</div></div>
+        <div class="metric-value" id="mHallowScythe">0</div>
+        <div class="metric-sub">mythical scythe</div>
+      </div>
+
       <div class="metric-card" style="--accent-line: #0ea5e9;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="mirrorFractal" alt="mf" /></span>
-          <div class="metric-title">Mirror Fractal</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="mirrorFractal" alt="mf" /></span><div class="metric-title">Mirror Fractal</div></div>
         <div class="metric-value" id="mMirror">0</div>
         <div class="metric-sub">mảnh gương owned</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #f59e0b;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="valkyrieHelm" alt="vh" /></span>
-          <div class="metric-title">Valkyrie Helm</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="valkyrieHelm" alt="vh" /></span><div class="metric-title">Valkyrie Helm</div></div>
         <div class="metric-value" id="mValkyrie">0</div>
         <div class="metric-sub">mũ valkyrie owned</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #06b6d4;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="pullLever" alt="lever" /></span>
-          <div class="metric-title">Pull Lever</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="pullLever" alt="lever" /></span><div class="metric-title">Pull Lever</div></div>
         <div class="metric-value" id="mLever">0</div>
         <div class="metric-sub">lever pulled</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #60a5fa;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="raceV3" alt="v3" /></span>
-          <div class="metric-title">Race V3</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="raceV3" alt="v3" /></span><div class="metric-title">Race V3</div></div>
         <div class="metric-value" id="mV3">0</div>
         <div class="metric-sub" id="mV3Sub">0 acc đã mở V3</div>
       </div>
 
       <div class="metric-card" style="--accent-line: #8b5cf6;">
-        <div class="metric-head">
-          <span class="metric-icon"><img data-icon="raceV4" alt="v4" /></span>
-          <div class="metric-title">Race V4</div>
-        </div>
+        <div class="metric-head"><span class="metric-icon"><img data-icon="raceV4" alt="v4" /></span><div class="metric-title">Race V4</div></div>
         <div class="metric-value" id="mV4">0</div>
         <div class="metric-sub" id="mV4Sub">0 acc đã mở V4</div>
+      </div>
+
+      <div class="metric-card" style="--accent-line: #c084fc;">
+        <div class="metric-head"><span class="metric-icon"><img data-icon="scroll" alt="scroll" /></span><div class="metric-title">Enchant Scrolls</div></div>
+        <div class="metric-value" id="mScrolls">0</div>
+        <div class="metric-sub" id="mScrollsSub">0 Myth • 0 Leg</div>
+      </div>
+
+      <div class="metric-card" style="--accent-line: #f59e0b;">
+        <div class="metric-head"><span class="metric-icon"><img data-icon="stuck" alt="stuck" /></span><div class="metric-title">Kẹt Farm (Stuck)</div></div>
+        <div class="metric-value" id="mStuck">0</div>
+        <div class="metric-sub">online >25p đứng stat</div>
       </div>
     </div>
 
@@ -1017,10 +991,18 @@
     </div>
 
     <div class="toolbar">
-      <input type="text" id="searchInput" placeholder="Tìm theo tên acc, ID, tộc, fruit, cdk, godhuman, soul guitar, mảnh gương, mũ valkyrie, gạt cần..." />
+      <input type="text" id="searchInput" placeholder="Tìm tên acc, ID, tag, sea, tộc, vũ khí, fruit, material, gamepass, note..." />
       <button class="btn active" data-filter="all">All</button>
       <button class="btn" data-filter="on">On</button>
+      <button class="btn stuck-filter" data-filter="stuck">⚠ Stuck</button>
       <button class="btn" data-filter="off">Off</button>
+
+      <select class="ctrl-select" id="seaFilter" title="Lọc theo Sea">
+        <option value="all">Sea: Tất cả</option>
+        <option value="1">Sea 1</option>
+        <option value="2">Sea 2</option>
+        <option value="3">Sea 3</option>
+      </select>
 
       <select class="ctrl-select" id="raceFilter" title="Lọc theo tộc">
         <option value="all">Tộc: Tất cả</option>
@@ -1033,11 +1015,25 @@
         <option value="Draco">Draco</option>
       </select>
 
-      <select class="ctrl-select" id="tierFilter" title="Lọc theo bậc tộc (V2/V1 đều quy về V1)">
+      <select class="ctrl-select" id="tierFilter" title="Lọc theo bậc tộc">
         <option value="all">Bậc: Tất cả</option>
+        <option value="v4full">V4 Full Gear</option>
         <option value="v4">Đã có V4</option>
         <option value="v3">Đã có V3</option>
         <option value="v1">Chưa V3 (V1)</option>
+      </select>
+
+      <select class="ctrl-select" id="tagFilter" title="Lọc theo Tag phân lô">
+        <option value="all">Tag: Tất cả</option>
+        <option value="Đang cày">Đang cày</option>
+        <option value="Sẵn bán">Sẵn bán</option>
+        <option value="Đã giao">Đã giao</option>
+        <option value="Máy 1">Máy 1</option>
+        <option value="Máy 2">Máy 2</option>
+        <option value="Máy 3">Máy 3</option>
+        <option value="Máy 4">Máy 4</option>
+        <option value="VIP">VIP</option>
+        <option value="__none__">Chưa gắn tag</option>
       </select>
 
       <select class="ctrl-select" id="sortSelect" title="Sắp xếp danh sách tài khoản">
@@ -1048,6 +1044,8 @@
         <option value="frag_desc">Fragments: Cao → Thấp</option>
         <option value="bounty_desc">Bounty: Cao → Thấp</option>
         <option value="fruits_desc">Kho Fruit: Nhiều → Ít</option>
+        <option value="scrolls_desc">Scrolls: Nhiều → Ít</option>
+        <option value="stuck_first">Ưu tiên Kẹt farm (Stuck)</option>
         <option value="seen_desc">Last seen: Mới nhất</option>
         <option value="name_asc">Tên acc: A → Z</option>
       </select>
@@ -1055,20 +1053,28 @@
       <label class="toggle-wrap" title="Bật/tắt ẩn tên tài khoản thành ***">
         <input type="checkbox" id="hideUsernameToggle" />
         <span class="toggle-pill"></span>
-        <span>Hide Username (***)</span>
+        <span>Hide ***</span>
       </label>
     </div>
 
     <div class="filter-chips" id="filterChips">
       <span class="chip-label">Lọc nhanh:</span>
       <button class="chip-btn" type="button" data-chip="godhuman"><img data-icon="godhuman" alt="" />Godhuman</button>
+      <button class="chip-btn" type="button" data-chip="sanguine"><img data-icon="sanguine" alt="" />Sanguine</button>
       <button class="chip-btn" type="button" data-chip="cdk"><img data-icon="cdk" alt="" />CDK</button>
       <button class="chip-btn" type="button" data-chip="soulGuitar"><img data-icon="soulGuitar" alt="" />Soul Guitar</button>
+      <button class="chip-btn" type="button" data-chip="sharkAnchor"><img data-icon="sharkAnchor" alt="" />Shark Anchor</button>
+      <button class="chip-btn" type="button" data-chip="ttk"><img data-icon="ttk" alt="" />TTK</button>
+      <button class="chip-btn" type="button" data-chip="hallowScythe"><img data-icon="hallowScythe" alt="" />Hallow Scythe</button>
+      <button class="chip-btn" type="button" data-chip="dragonheart"><img data-icon="dragonheart" alt="" />Dragonheart</button>
+      <button class="chip-btn" type="button" data-chip="dragonstorm"><img data-icon="dragonstorm" alt="" />Dragonstorm</button>
       <button class="chip-btn" type="button" data-chip="mirrorFractal"><img data-icon="mirrorFractal" alt="" />Mảnh gương</button>
       <button class="chip-btn" type="button" data-chip="valkyrieHelm"><img data-icon="valkyrieHelm" alt="" />Mũ Valkyrie</button>
       <button class="chip-btn" type="button" data-chip="pullLever"><img data-icon="pullLever" alt="" />Đã gạt cần</button>
       <button class="chip-btn" type="button" data-chip="mythical"><img data-icon="mythical" alt="" />Có Mythical</button>
       <button class="chip-btn" type="button" data-chip="legendary"><img data-icon="legendary" alt="" />Có Legendary</button>
+      <button class="chip-btn" type="button" data-chip="scrolls"><img data-icon="scroll" alt="" />Có Scroll</button>
+      <button class="chip-btn" type="button" data-chip="gpPerm"><img data-icon="gamepass" alt="" />GP / Perm</button>
       <button class="chip-clear" type="button" id="clearFiltersBtn">✕ Xóa lọc</button>
     </div>
 
@@ -1076,7 +1082,7 @@
       <table>
         <thead>
           <tr>
-            <th>Account</th>
+            <th>Account &amp; Tag</th>
             <th>Status</th>
             <th class="sortable" id="thLevelSort" title="Bấm để đảo thứ tự sắp xếp Level">Level <span id="lvSortArrow">↕</span></th>
             <th>
@@ -1084,15 +1090,20 @@
               <div class="sub-th"><span>Frags</span><span>Beli</span><span>Race</span></div>
             </th>
             <th><span class="th-with-icon"><img class="th-icon" data-icon="mythical" alt="" />Devil Fruit</span></th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="pullLever" alt="" />Gạt cần V4</span></th>
+            <th>Loadout &amp; Mastery</th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="pullLever" alt="" />Gạt cần</span></th>
             <th><span class="th-with-icon"><img class="th-icon" data-icon="raceV3" alt="" />Tộc V3</span></th>
             <th><span class="th-with-icon"><img class="th-icon" data-icon="raceV4" alt="" />Tộc V4</span></th>
             <th><span class="th-with-icon"><img class="th-icon" data-icon="godhuman" alt="" />Godhuman</span></th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="sanguine" alt="" />Sanguine</span></th>
             <th><span class="th-with-icon"><img class="th-icon" data-icon="cdk" alt="" />CDK</span></th>
             <th><span class="th-with-icon"><img class="th-icon" data-icon="soulGuitar" alt="" />Soul Guitar</span></th>
             <th><span class="th-with-icon"><img class="th-icon" data-icon="mirrorFractal" alt="" />Mảnh gương</span></th>
             <th><span class="th-with-icon"><img class="th-icon" data-icon="valkyrieHelm" alt="" />Mũ Valkyrie</span></th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="sharkAnchor" alt="" />Vũ khí hiếm</span></th>
             <th><span class="th-with-icon"><img class="th-icon" data-icon="legendary" alt="" />Fruits</span></th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="scroll" alt="" />Materials &amp; Scrolls</span></th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="gamepass" alt="" />GP / Perm</span></th>
             <th>Note</th>
             <th>Last seen</th>
             <th>Thao tác</th>
@@ -1103,6 +1114,7 @@
     </div>
   </div>
 
+  <!-- Modal chỉnh Tộc V3 / V4 -->
   <div class="modal-backdrop" id="raceModal">
     <div class="modal-box">
       <h3 class="modal-title" id="raceModalTitle">Chỉnh danh sách tộc</h3>
@@ -1115,10 +1127,41 @@
     </div>
   </div>
 
+  <!-- Modal cấu hình Discord Offline Alert -->
+  <div class="modal-backdrop" id="discordModal">
+    <div class="modal-box">
+      <h3 class="modal-title">🔔 Cấu hình Discord Webhook</h3>
+      <div class="modal-sub">
+        Các cảnh báo trong game (<b>Max Level</b>, <b>Mythical Fruit mới</b>, <b>Mở CDK/SG/V4</b>, <b>Kẹt farm 30p</b>) được gửi trực tiếp từ script Lua.<br>
+        Bật tùy chọn bên dưới nếu bạn muốn trang web này tự báo Discord khi phát hiện tài khoản rớt <b>Offline quá 5 phút</b> (cần mở tab web).
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="discordWebhookInput">Discord Webhook URL</label>
+        <input class="field-input" type="text" id="discordWebhookInput" />
+      </div>
+      <div class="field-group">
+        <label class="toggle-wrap" style="width:100%;justify-content:space-between;">
+          <span>Tự báo Discord khi acc Offline &gt; 5 phút</span>
+          <input type="checkbox" id="discordOfflineToggle" />
+          <span class="toggle-pill"></span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" type="button" id="discordTestBtn">⚡ Test Webhook</button>
+        <button class="btn" type="button" id="discordModalCancel">Đóng</button>
+        <button class="btn active" type="button" id="discordModalSave">Lưu cấu hình</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const FIREBASE_URL = "https://blox-status-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const DEFAULT_DISCORD_WEBHOOK = "https://discord.com/api/webhooks/1572648881718689983/raAOMgRUx9CZnZaA1Z4HkRZIrIznPhlZvlRdqJQqiUWU5aY-TrGDV9GP9gXkO0vgoFRF";
     const OFFLINE_TIMEOUT_SEC = 180;
+    const OFFLINE_ALERT_SEC = 300;
+    const STUCK_TIMEOUT_SEC = 1500;
     const ALL_RACES = ["Human", "Shark", "Angel", "Rabbit", "Cyborg", "Ghoul", "Draco"];
+    const PRESET_TAGS = ["Đang cày", "Sẵn bán", "Đã giao", "Máy 1", "Máy 2", "Máy 3", "Máy 4", "VIP"];
 
     const MYTHICAL_LIST = ["dragon", "kitsune", "yeti", "leopard", "tiger", "gas", "spirit", "control", "venom", "shadow", "dough", "t-rex", "trex", "mammoth", "gravity"];
     const LEGENDARY_LIST = ["portal", "buddha", "rumble", "lightning", "blizzard", "phoenix", "sound", "spider", "love", "pain", "quake", "creation"];
@@ -1133,183 +1176,34 @@
     const svgUri = (svg) => "data:image/svg+xml;utf8," + encodeURIComponent(svg.trim());
 
     const ICONS = {
-      brand: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-          <defs>
-            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#1e1b4b"/>
-              <stop offset="100%" stop-color="#0f172a"/>
-            </linearGradient>
-            <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#fde047"/>
-              <stop offset="55%" stop-color="#f97316"/>
-              <stop offset="100%" stop-color="#dc2626"/>
-            </linearGradient>
-          </defs>
-          <rect width="48" height="48" rx="12" fill="url(#bg)"/>
-          <path d="M24 6c4 5 11 9 11 19a11 11 0 1 1-22 0c0-6 4-11 7-14 0 3 2 5 4 5-1-4 0-7 0-10z" fill="url(#flame)"/>
-          <circle cx="20" cy="27" r="2.3" fill="#fff"/>
-          <circle cx="28" cy="27" r="2.3" fill="#fff"/>
-          <path d="M19 33c2 2 8 2 10 0" stroke="#fef08a" stroke-width="2" fill="none" stroke-linecap="round"/>
-        </svg>
-      `),
-      avgLevel: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <rect width="32" height="32" rx="8" fill="#0b1524"/>
-          <path d="M6 22l6-6 4 4 9-10" stroke="#38bdf8" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M20 10h5v5" stroke="#38bdf8" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      `),
-      maxLevel: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <rect width="32" height="32" rx="8" fill="#1e170a"/>
-          <path d="M10 8h12v6a6 6 0 0 1-12 0V8z" fill="none" stroke="#f59e0b" stroke-width="2.2"/>
-          <path d="M10 10H7a3 3 0 0 0 3 4M22 10h3a3 3 0 0 1-3 4M16 20v4M12 24h8" stroke="#fbbf24" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-        </svg>
-      `),
-      beli: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <rect width="32" height="32" rx="8" fill="#0b1f14"/>
-          <text x="16" y="23" text-anchor="middle" font-family="system-ui,sans-serif" font-size="21" font-weight="900" fill="#4ade80">$</text>
-        </svg>
-      `),
-      bounty: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <rect width="32" height="32" rx="8" fill="#220f16"/>
-          <circle cx="16" cy="16" r="9" fill="none" stroke="#fb7185" stroke-width="2"/>
-          <circle cx="16" cy="16" r="5" fill="none" stroke="#f43f5e" stroke-width="2"/>
-          <circle cx="16" cy="16" r="2" fill="#fda4af"/>
-        </svg>
-      `),
-      fragments: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <rect width="32" height="32" rx="8" fill="#1b122b"/>
-          <text x="16" y="23" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="22" font-weight="900" fill="#c084fc">f</text>
-        </svg>
-      `),
-      mythical: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <defs>
-            <linearGradient id="mf" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#34d399"/>
-              <stop offset="55%" stop-color="#059669"/>
-              <stop offset="100%" stop-color="#f59e0b"/>
-            </linearGradient>
-          </defs>
-          <rect width="32" height="32" rx="8" fill="#0d1f1c"/>
-          <path d="M16 5c2 2 5 2 6 0-1 3-3 4-6 5-3-1-5-2-6-5 1 2 4 2 6 0z" fill="#fbbf24"/>
-          <rect x="8" y="10" width="16" height="16" rx="5" fill="url(#mf)"/>
-          <path d="M12 18c2-3 6-3 8 0M13 22h6" stroke="#fef08a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-        </svg>
-      `),
-      legendary: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <defs>
-            <linearGradient id="lf" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#fde047"/>
-              <stop offset="100%" stop-color="#ea580c"/>
-            </linearGradient>
-          </defs>
-          <rect width="32" height="32" rx="8" fill="#221909"/>
-          <circle cx="16" cy="7.5" r="2.2" fill="none" stroke="#fde047" stroke-width="1.8"/>
-          <rect x="8" y="11" width="16" height="15" rx="4" fill="url(#lf)"/>
-          <circle cx="13" cy="17.5" r="1.4" fill="#fff"/>
-          <circle cx="19" cy="17.5" r="1.4" fill="#fff"/>
-          <path d="M12 22h8" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
-      `),
-      godhuman: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <defs>
-            <linearGradient id="gh" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#60a5fa"/>
-              <stop offset="60%" stop-color="#1d4ed8"/>
-              <stop offset="100%" stop-color="#facc15"/>
-            </linearGradient>
-          </defs>
-          <rect width="32" height="32" rx="8" fill="#0e172a"/>
-          <circle cx="16" cy="16" r="10.5" fill="url(#gh)" opacity="0.9"/>
-          <path d="M11 19v-5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-3z" fill="#f8fafc"/>
-          <path d="M14 12v4M17 12v4M20 13v3" stroke="#1e3a8a" stroke-width="1.4" stroke-linecap="round"/>
-        </svg>
-      `),
-      cdk: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <rect width="32" height="32" rx="8" fill="#230b15"/>
-          <path d="M7 24L24 7" stroke="#f43f5e" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M25 24L8 7" stroke="#a855f7" stroke-width="2.6" stroke-linecap="round"/>
-          <path d="M9 19l4 4M23 19l-4 4" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="16" cy="16" r="2.2" fill="#fff"/>
-        </svg>
-      `),
-      soulGuitar: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <rect width="32" height="32" rx="8" fill="#102010"/>
-          <path d="M19 7l6 6-2 2-6-6 2-2z" fill="#a3e635"/>
-          <path d="M18 11l-7 7" stroke="#bef264" stroke-width="2.6" stroke-linecap="round"/>
-          <circle cx="11.5" cy="20.5" r="5" fill="#e2e8f0" stroke="#84cc16" stroke-width="1.8"/>
-          <circle cx="10" cy="20" r="1.1" fill="#0f172a"/>
-          <circle cx="13" cy="20" r="1.1" fill="#0f172a"/>
-        </svg>
-      `),
-      mirrorFractal: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <defs>
-            <linearGradient id="mir" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#e0f2fe"/>
-              <stop offset="50%" stop-color="#38bdf8"/>
-              <stop offset="100%" stop-color="#6366f1"/>
-            </linearGradient>
-          </defs>
-          <rect width="32" height="32" rx="8" fill="#0c172a"/>
-          <polygon points="16,5 25,13 20,27 10,25 7,14" fill="url(#mir)"/>
-          <path d="M16 5l-2 11 6 11M7 14l7 2 11-3" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.2" fill="none"/>
-        </svg>
-      `),
-      valkyrieHelm: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <rect width="32" height="32" rx="8" fill="#21180b"/>
-          <path d="M10 19a6 6 0 0 1 12 0v5H10v-5z" fill="#f59e0b"/>
-          <path d="M10 16L4 10l3 8-3 1 6 2M22 16l6-6-3 8 3 1-6 2" fill="#fef3c7"/>
-          <path d="M14 18h4v4h-4z" fill="#1e293b"/>
-        </svg>
-      `),
-      pullLever: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <rect width="32" height="32" rx="8" fill="#091d24"/>
-          <rect x="8" y="21" width="16" height="5" rx="2.5" fill="#164e63" stroke="#22d3ee" stroke-width="1.4"/>
-          <path d="M16 21l6-11" stroke="#67e8f9" stroke-width="2.8" stroke-linecap="round"/>
-          <circle cx="22.5" cy="9.5" r="3" fill="#22d3ee"/>
-        </svg>
-      `),
-      raceV3: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <rect width="32" height="32" rx="8" fill="#0e1a2e"/>
-          <path d="M17 5L9 17h6l-1 10 9-13h-6l0-9z" fill="#60a5fa"/>
-        </svg>
-      `),
-      raceV4: svgUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-          <defs>
-            <linearGradient id="v4g" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#38bdf8"/>
-              <stop offset="100%" stop-color="#a855f7"/>
-            </linearGradient>
-          </defs>
-          <rect width="32" height="32" rx="8" fill="#19102c"/>
-          <path d="M16 4l3 9 9 3-9 3-3 9-3-9-9-3 9-3 3-9z" fill="url(#v4g)"/>
-          <circle cx="16" cy="16" r="2.2" fill="#fff"/>
-        </svg>
-      `)
+      brand: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient><linearGradient id="flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="55%" stop-color="#f97316"/><stop offset="100%" stop-color="#dc2626"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#bg)"/><path d="M24 6c4 5 11 9 11 19a11 11 0 1 1-22 0c0-6 4-11 7-14 0 3 2 5 4 5-1-4 0-7 0-10z" fill="url(#flame)"/><circle cx="20" cy="27" r="2.3" fill="#fff"/><circle cx="28" cy="27" r="2.3" fill="#fff"/><path d="M19 33c2 2 8 2 10 0" stroke="#fef08a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`),
+      avgLevel: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b1524"/><path d="M6 22l6-6 4 4 9-10" stroke="#38bdf8" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 10h5v5" stroke="#38bdf8" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`),
+      maxLevel: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1e170a"/><path d="M10 8h12v6a6 6 0 0 1-12 0V8z" fill="none" stroke="#f59e0b" stroke-width="2.2"/><path d="M10 10H7a3 3 0 0 0 3 4M22 10h3a3 3 0 0 1-3 4M16 20v4M12 24h8" stroke="#fbbf24" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`),
+      beli: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b1f14"/><text x="16" y="23" text-anchor="middle" font-family="system-ui,sans-serif" font-size="21" font-weight="900" fill="#4ade80">$</text></svg>`),
+      bounty: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#220f16"/><circle cx="16" cy="16" r="9" fill="none" stroke="#fb7185" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="none" stroke="#f43f5e" stroke-width="2"/><circle cx="16" cy="16" r="2" fill="#fda4af"/></svg>`),
+      fragments: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1b122b"/><text x="16" y="23" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="22" font-weight="900" fill="#c084fc">f</text></svg>`),
+      mythical: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><defs><linearGradient id="mf" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="55%" stop-color="#059669"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="#0d1f1c"/><path d="M16 5c2 2 5 2 6 0-1 3-3 4-6 5-3-1-5-2-6-5 1 2 4 2 6 0z" fill="#fbbf24"/><rect x="8" y="10" width="16" height="16" rx="5" fill="url(#mf)"/><path d="M12 18c2-3 6-3 8 0M13 22h6" stroke="#fef08a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>`),
+      legendary: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><defs><linearGradient id="lf" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#ea580c"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="#221909"/><circle cx="16" cy="7.5" r="2.2" fill="none" stroke="#fde047" stroke-width="1.8"/><rect x="8" y="11" width="16" height="15" rx="4" fill="url(#lf)"/><circle cx="13" cy="17.5" r="1.4" fill="#fff"/><circle cx="19" cy="17.5" r="1.4" fill="#fff"/><path d="M12 22h8" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/></svg>`),
+      godhuman: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><defs><linearGradient id="gh" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="60%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#facc15"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="#0e172a"/><circle cx="16" cy="16" r="10.5" fill="url(#gh)" opacity="0.9"/><path d="M11 19v-5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-3z" fill="#f8fafc"/><path d="M14 12v4M17 12v4M20 13v3" stroke="#1e3a8a" stroke-width="1.4" stroke-linecap="round"/></svg>`),
+      sanguine: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#260b10"/><path d="M16 5c4 6 8 10 8 15a8 8 0 1 1-16 0c0-5 4-9 8-15z" fill="#dc2626"/><path d="M13 19c0 2.2 1.8 4 4 4" stroke="#fecaca" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`),
+      cdk: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#230b15"/><path d="M7 24L24 7" stroke="#f43f5e" stroke-width="2.6" stroke-linecap="round"/><path d="M25 24L8 7" stroke="#a855f7" stroke-width="2.6" stroke-linecap="round"/><path d="M9 19l4 4M23 19l-4 4" stroke="#fde047" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="16" r="2.2" fill="#fff"/></svg>`),
+      soulGuitar: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#102010"/><path d="M19 7l6 6-2 2-6-6 2-2z" fill="#a3e635"/><path d="M18 11l-7 7" stroke="#bef264" stroke-width="2.6" stroke-linecap="round"/><circle cx="11.5" cy="20.5" r="5" fill="#e2e8f0" stroke="#84cc16" stroke-width="1.8"/><circle cx="10" cy="20" r="1.1" fill="#0f172a"/><circle cx="13" cy="20" r="1.1" fill="#0f172a"/></svg>`),
+      sharkAnchor: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b1d2a"/><circle cx="16" cy="8.5" r="2.5" fill="none" stroke="#38bdf8" stroke-width="2"/><path d="M16 11v14M11 14h10M8 19a8 8 0 0 0 16 0" stroke="#38bdf8" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`),
+      ttk: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0b2220"/><path d="M7 24L23 8M16 25V7M25 24L9 8" stroke="#2dd4bf" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="20" r="2" fill="#fde047"/></svg>`),
+      hallowScythe: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#241309"/><path d="M10 25L21 8" stroke="#fb923c" stroke-width="2.4" stroke-linecap="round"/><path d="M21 8c-6-2-12 0-14 6 4-2 9-2 13 0z" fill="#f97316"/></svg>`),
+      dragonheart: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#25100c"/><path d="M8 24L23 9M17 9h6v6" stroke="#fb7185" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="16" cy="16" r="3" fill="#f59e0b"/></svg>`),
+      dragonstorm: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1d1229"/><path d="M7 18h14l4-4-2-3H11l-4 7z" fill="#fb923c"/><path d="M12 18l-2 6h4l2-6" fill="#c084fc"/></svg>`),
+      mirrorFractal: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><defs><linearGradient id="mir" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="#0c172a"/><polygon points="16,5 25,13 20,27 10,25 7,14" fill="url(#mir)"/><path d="M16 5l-2 11 6 11M7 14l7 2 11-3" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.2" fill="none"/></svg>`),
+      valkyrieHelm: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#21180b"/><path d="M10 19a6 6 0 0 1 12 0v5H10v-5z" fill="#f59e0b"/><path d="M10 16L4 10l3 8-3 1 6 2M22 16l6-6-3 8 3 1-6 2" fill="#fef3c7"/><path d="M14 18h4v4h-4z" fill="#1e293b"/></svg>`),
+      pullLever: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#091d24"/><rect x="8" y="21" width="16" height="5" rx="2.5" fill="#164e63" stroke="#22d3ee" stroke-width="1.4"/><path d="M16 21l6-11" stroke="#67e8f9" stroke-width="2.8" stroke-linecap="round"/><circle cx="22.5" cy="9.5" r="3" fill="#22d3ee"/></svg>`),
+      raceV3: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0e1a2e"/><path d="M17 5L9 17h6l-1 10 9-13h-6l0-9z" fill="#60a5fa"/></svg>`),
+      raceV4: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><defs><linearGradient id="v4g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="#19102c"/><path d="M16 4l3 9 9 3-9 3-3 9-3-9-9-3 9-3 3-9z" fill="url(#v4g)"/><circle cx="16" cy="16" r="2.2" fill="#fff"/></svg>`),
+      scroll: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#1c112b"/><rect x="8" y="8" width="16" height="16" rx="3" fill="#a855f7" fill-opacity="0.28" stroke="#c084fc" stroke-width="1.8"/><path d="M11 13h10M11 17h8M11 21h6" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/></svg>`),
+      gamepass: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#21190b"/><polygon points="16,5 19.3,12 27,13 21.3,18.2 22.8,26 16,22.2 9.2,26 10.7,18.2 5,13 12.7,12" fill="#fbbf24"/></svg>`),
+      stuck: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#241908"/><path d="M16 6L27 25H5L16 6z" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 13v5" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="21.5" r="1.3" fill="#fbbf24"/></svg>`)
     };
 
-    const AVATAR_FALLBACK = svgUri(`
-      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-        <rect width="48" height="48" rx="10" fill="#1e2436"/>
-        <circle cx="24" cy="19" r="8" fill="#64748b"/>
-        <path d="M10 40c2-7 8-11 14-11s12 4 14 11" fill="#475569"/>
-      </svg>
-    `);
+    const AVATAR_FALLBACK = svgUri(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#1e2436"/><circle cx="24" cy="19" r="8" fill="#64748b"/><path d="M10 40c2-7 8-11 14-11s12 4 14 11" fill="#475569"/></svg>`);
 
     document.getElementById("bfBrandIcon").src = ICONS.brand;
     document.querySelectorAll("img[data-icon]").forEach(img => {
@@ -1320,14 +1214,38 @@
     let accounts = [];
     let lastFiltered = [];
     let currentFilter = "all";
+    let selectedSea = "all";
     let selectedRace = "all";
     let selectedTier = "all";
+    let selectedTag = "all";
     let currentSort = "default";
     const activeChips = new Set();
     let hideUsername = false;
     const avatarCache = {};
     const avatarRequested = new Set();
     let editingRaceState = null;
+
+    const progressStoreKey = "trackstat_progress_v2";
+    let localProgressMap = {};
+    try { localProgressMap = JSON.parse(localStorage.getItem(progressStoreKey) || "{}") || {}; } catch (e) {}
+
+    const discordCfgKey = "trackstat_discord_cfg_v1";
+    let discordCfg = { webhook: DEFAULT_DISCORD_WEBHOOK, offlineAlert: false };
+    try {
+      const saved = JSON.parse(localStorage.getItem(discordCfgKey) || "null");
+      if (saved && typeof saved === "object") {
+        discordCfg.webhook = saved.webhook || DEFAULT_DISCORD_WEBHOOK;
+        discordCfg.offlineAlert = Boolean(saved.offlineAlert);
+      }
+    } catch (e) {}
+    const offlineAlertedMap = {};
+
+    function updateDiscordButtonState() {
+      const btn = document.getElementById("discordModalBtn");
+      btn.classList.toggle("enabled", discordCfg.offlineAlert);
+      btn.textContent = discordCfg.offlineAlert ? "🔔 Discord: ON" : "🔔 Discord Alert";
+    }
+    updateDiscordButtonState();
 
     (function createParticles() {
       const wrap = document.getElementById("particles");
@@ -1409,7 +1327,7 @@
       return out;
     };
 
-    const extractFruitQuantity = (label) => {
+    const extractQty = (label) => {
       const m = String(label || "").match(/x(\d+)\s*$/i);
       return m ? Number(m[1]) : 1;
     };
@@ -1418,9 +1336,7 @@
       let total = 0;
       for (const f of fruits) {
         const low = f.toLowerCase();
-        if (list.some(k => low.includes(k))) {
-          total += extractFruitQuantity(f);
-        }
+        if (list.some(k => low.includes(k))) total += extractQty(f);
       }
       return total;
     };
@@ -1463,11 +1379,8 @@
       el.textContent = str;
       el.title = titleText ? String(titleText) : str;
       el.classList.remove("val-md", "val-sm");
-      if (str.length >= 12) {
-        el.classList.add("val-sm");
-      } else if (str.length >= 9) {
-        el.classList.add("val-md");
-      }
+      if (str.length >= 12) el.classList.add("val-sm");
+      else if (str.length >= 9) el.classList.add("val-md");
     };
 
     const setCompactMetric = (valId, subId, num, defaultSub) => {
@@ -1491,31 +1404,61 @@
       return `${Math.floor(diff / 3600)}h trước`;
     };
 
-    const renderRaceWithTier = (race, tier) => {
+    const renderRaceWithTier = (race, tier, v4Gear) => {
       if (!race || race === "-") return "-";
-      const cls = tier === "V4" ? "tier-v4" : (tier === "V3" ? "tier-v3" : "tier-v1");
+      if (tier === "V4") {
+        const g = Number(v4Gear || 0);
+        if (g >= 5) return `${esc(race)}<span class="tier-tag tier-full">V4 FULL</span>`;
+        if (g >= 1) return `${esc(race)}<span class="tier-tag tier-v4">V4 G${g}/5</span>`;
+        return `${esc(race)}<span class="tier-tag tier-v4">V4</span>`;
+      }
+      const cls = tier === "V3" ? "tier-v3" : "tier-v1";
       return `${esc(race)}<span class="tier-tag ${cls}">${esc(tier)}</span>`;
     };
 
     const renderIconPill = (flag, yesClass, iconKey, yesText = "Đã có", noText = "Chưa") => {
-      if (!flag) {
-        return `<span class="status-pill pill-no">${esc(noText)}</span>`;
-      }
+      if (!flag) return `<span class="status-pill pill-no">${esc(noText)}</span>`;
       return `<span class="status-pill ${yesClass}"><img src="${ICONS[iconKey]}" alt="" />${esc(yesText)}</span>`;
+    };
+
+    const renderSeaPill = (sea) => {
+      const n = Number(sea || 0);
+      if (n === 1) return `<span class="sea-pill sea-1">S1</span>`;
+      if (n === 2) return `<span class="sea-pill sea-2">S2</span>`;
+      if (n === 3) return `<span class="sea-pill sea-3">S3</span>`;
+      return "";
+    };
+
+    const getTagClass = (tag) => {
+      if (!tag) return "";
+      const l = tag.toLowerCase();
+      if (l.includes("cày")) return "t-farm";
+      if (l.includes("bán")) return "t-sell";
+      if (l.includes("giao")) return "t-sold";
+      if (l.includes("vip")) return "t-vip";
+      if (l.includes("máy")) return "t-rig";
+      return "t-farm";
+    };
+
+    const renderTagSelect = (fbKey, currentTag) => {
+      const opts = [...PRESET_TAGS];
+      if (currentTag && !opts.includes(currentTag)) opts.unshift(currentTag);
+      const cls = getTagClass(currentTag);
+      return `
+        <select class="tag-select ${cls}" data-fbkey="${esc(fbKey)}" title="Gắn Tag phân lô tài khoản">
+          <option value="" ${!currentTag ? "selected" : ""}>+ Tag</option>
+          ${opts.map(t => `<option value="${esc(t)}" ${currentTag === t ? "selected" : ""}>${esc(t)}</option>`).join("")}
+          <option value="__custom__">✎ Tự nhập...</option>
+        </select>
+      `;
     };
 
     const renderRaceDropdown = (fbKey, tierKey, tierLabel, races) => {
       const hasAny = races.length > 0;
-      const summary = races.length === 1
-        ? `${tierLabel} (1): ${races[0]}`
-        : `${tierLabel} (${races.length} tộc)`;
+      const summary = races.length === 1 ? `${tierLabel} (1): ${races[0]}` : `${tierLabel} (${races.length} tộc)`;
       const selectHtml = hasAny
-        ? `<select class="race-select has-items">
-             <option selected disabled>${esc(summary)}</option>
-             ${races.map(r => `<option value="${esc(r)}">${esc(r)} ${tierLabel}</option>`).join("")}
-           </select>`
+        ? `<select class="race-select has-items"><option selected disabled>${esc(summary)}</option>${races.map(r => `<option value="${esc(r)}">${esc(r)} ${tierLabel}</option>`).join("")}</select>`
         : `<select class="race-select" disabled><option>${tierLabel} (0)</option></select>`;
-
       return `
         <div class="inline-dd-wrap">
           ${selectHtml}
@@ -1528,31 +1471,111 @@
       const debugBtn = debugText
         ? `<button class="mini-edit-btn inv-debug-btn" type="button" title="Xem trạng thái đọc dữ liệu từ Lua" data-debug="${esc(debugText)}">i</button>`
         : "";
-
       if (!fruits.length) {
-        return `
-          <div class="inline-dd-wrap">
-            <select class="fruit-select" disabled><option>Chưa có fruit</option></select>
-            ${debugBtn}
-          </div>
-        `;
+        return `<div class="inline-dd-wrap"><select class="fruit-select" disabled><option>Chưa có fruit</option></select>${debugBtn}</div>`;
       }
-      const totalItems = fruits.reduce((sum, f) => sum + extractFruitQuantity(f), 0);
-      const headerOpt = `<option selected disabled>Rương: ${totalItems} trái (${fruits.length} loại)</option>`;
-      const options = fruits.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("");
+      const totalItems = fruits.reduce((sum, f) => sum + extractQty(f), 0);
       return `
         <div class="inline-dd-wrap">
-          <select class="fruit-select has-items">${headerOpt}${options}</select>
+          <select class="fruit-select has-items">
+            <option selected disabled>Rương: ${totalItems} trái (${fruits.length} loại)</option>
+            ${fruits.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("")}
+          </select>
           ${debugBtn}
         </div>
       `;
     };
 
+    const renderMatScrollDropdown = (materials, scrolls, totalScrolls) => {
+      const combined = [
+        ...scrolls.map(s => `📜 ${s}`),
+        ...materials.map(m => `💎 ${m}`)
+      ];
+      if (!combined.length) {
+        return `<select class="mat-select" disabled><option>Chưa có</option></select>`;
+      }
+      const label = totalScrolls > 0
+        ? `📜 ${totalScrolls} • 💎 ${materials.length} loại`
+        : `💎 ${materials.length} nguyên liệu`;
+      return `
+        <select class="mat-select has-items">
+          <option selected disabled>${esc(label)}</option>
+          ${combined.map(item => `<option>${esc(item)}</option>`).join("")}
+        </select>
+      `;
+    };
+
+    const renderGpPermDropdown = (gamepasses, permFruits) => {
+      const items = [
+        ...permFruits.map(p => `🍈 Perm ${p}`),
+        ...gamepasses.map(g => `⭐ ${g}`)
+      ];
+      if (!items.length) {
+        return `<span style="color:#64748b;font-size:11.5px">-</span>`;
+      }
+      return `
+        <select class="mat-select has-items" style="min-width:118px;max-width:165px;">
+          <option selected disabled>⭐ ${items.length} GP/Perm</option>
+          ${items.map(i => `<option>${esc(i)}</option>`).join("")}
+        </select>
+      `;
+    };
+
+    const renderExtraWeapons = (a) => {
+      const badges = [];
+      if (a.hasSharkAnchor) badges.push(`<span class="status-pill pill-mf"><img src="${ICONS.sharkAnchor}" alt="" />Anchor</span>`);
+      if (a.hasTtk) badges.push(`<span class="status-pill pill-yes"><img src="${ICONS.ttk}" alt="" />TTK</span>`);
+      if (a.hasHallowScythe) badges.push(`<span class="status-pill pill-vh"><img src="${ICONS.hallowScythe}" alt="" />Scythe</span>`);
+      if (a.hasDragonheart) badges.push(`<span class="status-pill pill-cdk"><img src="${ICONS.dragonheart}" alt="" />D.Heart</span>`);
+      if (a.hasDragonstorm) badges.push(`<span class="status-pill pill-extra"><img src="${ICONS.dragonstorm}" alt="" />D.Storm</span>`);
+      if (a.hasDarkBlade) badges.push(`<span class="status-pill pill-sg"><img src="${ICONS.gamepass}" alt="" />DB</span>`);
+      if (!badges.length) return `<span style="color:#64748b;font-size:11.5px">-</span>`;
+      return `<div class="weapons-wrap">${badges.join("")}</div>`;
+    };
+
+    const renderLoadout = (a) => {
+      const fmtLine = (k, name, mast) => {
+        if (!name || name === "-") return "";
+        const mTxt = mast > 0 ? `<span class="lo-m">(${mast})</span>` : "";
+        return `<div class="lo-row"><span class="lo-k">${k}</span><span class="lo-v" title="${esc(name)}">${esc(name)}</span>${mTxt}</div>`;
+      };
+      const lines = [
+        fmtLine("M", a.equippedMelee, a.meleeMastery),
+        fmtLine("S", a.equippedSword, a.swordMastery),
+        fmtLine("G", a.equippedGun, a.gunMastery)
+      ].filter(Boolean);
+      if (!lines.length) return `<span style="color:#64748b">-</span>`;
+      return `<div class="loadout-box">${lines.join("")}</div>`;
+    };
+
+    async function sendBrowserDiscordWebhook(title, desc, colorDec, fields) {
+      const url = (discordCfg.webhook || "").trim();
+      if (!url) return false;
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: "TrackStat Web Monitor",
+            embeds: [{
+              title,
+              description: desc,
+              color: colorDec,
+              fields: fields || [],
+              timestamp: new Date().toISOString()
+            }]
+          })
+        });
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
     async function fetchMissingAvatars(userIds) {
       const missing = [...new Set(userIds.map(String))]
         .filter(id => /^\d+$/.test(id) && !avatarCache[id] && !avatarRequested.has(id));
       if (!missing.length) return;
-
       missing.forEach(id => avatarRequested.add(id));
       try {
         const url = `https://thumbnails.roproxy.com/v1/users/avatar-headshot?userIds=${missing.join(",")}&size=150x150&format=Png&isCircular=false`;
@@ -1572,11 +1595,25 @@
       } catch (e) {}
     }
 
+    async function updateAccountTag(fbKey, newTag) {
+      if (!fbKey || fbKey === "?") return;
+      try {
+        const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(fbKey)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tag: newTag || null })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        await fetchData();
+      } catch (e) {
+        alert("Không lưu được Tag lên Firebase.");
+      }
+    }
+
     async function editNote(fbKey, currentNote) {
       if (!fbKey || fbKey === "?") return;
       const updated = prompt(`Sửa note cho tài khoản ID ${fbKey}:`, currentNote || "");
       if (updated === null) return;
-
       try {
         const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(fbKey)}.json`, {
           method: "PATCH",
@@ -1586,67 +1623,44 @@
         if (!res.ok) throw new Error("HTTP " + res.status);
         await fetchData();
       } catch (e) {
-        alert("Không lưu được note lên Firebase. Kiểm tra lại Rules hoặc kết nối mạng.");
+        alert("Không lưu được note lên Firebase.");
       }
     }
 
     async function resetRaceState(fbKey, displayName, userId, btnEl) {
       if (!fbKey || fbKey === "?") return;
-      const ok = confirm(`Reset sạch dữ liệu Tộc V3, Tộc V4 và Gạt cần V4 của "${displayName}" (ID: ${userId}) về mặc định (V1 / Chưa gạt)?\nScript Lua mới sẽ tự cập nhật lại đúng trạng thái thực tế ở lượt tiếp theo.`);
+      const ok = confirm(`Reset sạch dữ liệu Tộc V3, Tộc V4 và Gạt cần V4 của "${displayName}" (ID: ${userId}) về mặc định (V1 / Chưa gạt)?`);
       if (!ok) return;
-
-      if (btnEl) {
-        btnEl.disabled = true;
-        btnEl.textContent = "Đang reset...";
-      }
-
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = "..."; }
       try {
         const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(fbKey)}.json`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            pullLever: false,
-            raceTier: "V1",
-            raceV3: null,
-            raceV4: null
-          })
+          body: JSON.stringify({ pullLever: false, raceTier: "V1", v4Gear: 0, raceV3: null, raceV4: null })
         });
         if (!res.ok) throw new Error("HTTP " + res.status);
         await fetchData();
       } catch (e) {
-        alert("Không reset được dữ liệu trên Firebase. Kiểm tra lại Rules (.write) hoặc kết nối mạng.");
+        alert("Không reset được dữ liệu trên Firebase.");
       } finally {
-        if (btnEl) {
-          btnEl.disabled = false;
-          btnEl.textContent = "↺ Reset V3/V4";
-        }
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = "↺ V3/V4"; }
       }
     }
 
     async function deleteAccount(fbKey, displayName, userId, btnEl) {
       if (!fbKey || fbKey === "?") return;
-      const ok = confirm(`Xóa hẳn tài khoản "${displayName}" (ID: ${userId}) khỏi Firebase?\n(Lưu ý: Nếu acc vẫn đang chạy script Lua thì sẽ tự hiện lại ở lượt đồng bộ sau.)`);
+      const ok = confirm(`Xóa hẳn tài khoản "${displayName}" (ID: ${userId}) khỏi Firebase?`);
       if (!ok) return;
-
-      if (btnEl) {
-        btnEl.disabled = true;
-        btnEl.textContent = "Đang xóa...";
-      }
-
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = "..."; }
       try {
-        const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(fbKey)}.json`, {
-          method: "DELETE"
-        });
+        const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(fbKey)}.json`, { method: "DELETE" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         accounts = accounts.filter(acc => String(acc._fbKey || acc.userId || acc.UserId || acc.id) !== String(fbKey));
         render();
         await fetchData();
       } catch (e) {
-        alert("Không xóa được tài khoản trên Firebase. Kiểm tra lại Rules (.write) hoặc kết nối mạng.");
-        if (btnEl) {
-          btnEl.disabled = false;
-          btnEl.textContent = "🗑 Xóa";
-        }
+        alert("Không xóa được tài khoản trên Firebase.");
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = "🗑 Xóa"; }
       }
     }
 
@@ -1654,17 +1668,14 @@
       editingRaceState = { fbKey, tierKey };
       const label = tierKey === "raceV4" ? "V4" : "V3";
       document.getElementById("raceModalTitle").textContent = `Các tộc đã mở ${label} (ID: ${fbKey})`;
-      document.getElementById("raceModalSub").textContent = `Chọn tất cả tộc đã có ${label} rồi bấm Lưu (lưu vĩnh viễn trên Firebase).`;
-
+      document.getElementById("raceModalSub").textContent = `Chọn tất cả tộc đã có ${label} rồi bấm Lưu.`;
       const selectedSet = new Set(currentRaces);
-      const wrap = document.getElementById("raceChecks");
-      wrap.innerHTML = ALL_RACES.map(race => `
+      document.getElementById("raceChecks").innerHTML = ALL_RACES.map(race => `
         <label class="race-check-item">
           <input type="checkbox" value="${race}" ${selectedSet.has(race) ? "checked" : ""} />
           <span>${race}</span>
         </label>
       `).join("");
-
       document.getElementById("raceModal").classList.add("open");
     }
 
@@ -1679,7 +1690,6 @@
       const checked = [...document.querySelectorAll("#raceChecks input:checked")].map(el => el.value);
       const mapObj = {};
       checked.forEach(r => { mapObj[r] = true; });
-
       try {
         const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(fbKey)}/${tierKey}.json`, {
           method: "PUT",
@@ -1701,31 +1711,46 @@
       }
       const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const headers = [
-        "UserId", "Username", "Status", "Level", "Beli", "Fragments", "Bounty",
-        "Race", "Race Tier", "Devil Fruit", "Pull Lever", "Race V3", "Race V4",
-        "Godhuman", "CDK", "Soul Guitar", "Mirror Fractal", "Valkyrie Helm",
-        "Fruits", "Note"
+        "UserId", "Username", "Tag", "Status", "StuckMin", "Sea", "Level",
+        "Beli", "Fragments", "Bounty", "Race", "Race Tier", "V4 Gear",
+        "Devil Fruit", "Fruit Mastery", "Melee", "Melee Mastery",
+        "Sword", "Sword Mastery", "Gun", "Gun Mastery",
+        "Pull Lever", "Race V3", "Race V4",
+        "Godhuman", "Sanguine Art", "CDK", "Soul Guitar", "Shark Anchor", "TTK",
+        "Hallow Scythe", "Dragonheart", "Dragonstorm", "Dark Blade",
+        "Mirror Fractal", "Valkyrie Helm",
+        "Fruits", "Materials", "Scrolls", "Gamepasses", "Perm Fruits", "Note"
       ];
       const rows = lastFiltered.map(a => [
-        a.userId,
-        a.displayUsername,
-        a.isOnline ? "Online" : "Offline",
-        a.level,
-        a.beli,
-        a.fragments,
-        a.bounty,
-        a.currentRace,
-        a.raceTier,
-        a.devilFruit,
+        a.userId, a.displayUsername, a.tag,
+        a.isStuck ? "Stuck" : (a.isOnline ? "Online" : "Offline"),
+        a.isStuck ? a.stuckMinutes : 0,
+        a.sea > 0 ? `Sea ${a.sea}` : "-",
+        a.level, a.beli, a.fragments, a.bounty,
+        a.currentRace, a.raceTier, a.v4Gear > 0 ? `${a.v4Gear}/5` : "-",
+        a.devilFruit, a.fruitMastery,
+        a.equippedMelee, a.meleeMastery,
+        a.equippedSword, a.swordMastery,
+        a.equippedGun, a.gunMastery,
         a.hasPullLever ? "Yes" : "No",
-        a.v3Races.join("; "),
-        a.v4Races.join("; "),
+        a.v3Races.join("; "), a.v4Races.join("; "),
         a.hasGodhuman ? "Yes" : "No",
+        a.hasSanguine ? "Yes" : "No",
         a.hasCdk ? "Yes" : "No",
         a.hasSoulGuitar ? "Yes" : "No",
+        a.hasSharkAnchor ? "Yes" : "No",
+        a.hasTtk ? "Yes" : "No",
+        a.hasHallowScythe ? "Yes" : "No",
+        a.hasDragonheart ? "Yes" : "No",
+        a.hasDragonstorm ? "Yes" : "No",
+        a.hasDarkBlade ? "Yes" : "No",
         a.hasMirrorFractal ? "Yes" : "No",
         a.hasValkyrieHelm ? "Yes" : "No",
         a.fruitList.join("; "),
+        a.materialList.join("; "),
+        a.scrollList.join("; "),
+        a.gamepassList.join("; "),
+        a.permFruitList.join("; "),
         a.note
       ]);
       const csv = "\uFEFF" + [headers, ...rows].map(r => r.map(csvCell).join(",")).join("\n");
@@ -1743,8 +1768,10 @@
     function updateClearButton() {
       const hasAnyFilter =
         currentFilter !== "all" ||
+        selectedSea !== "all" ||
         selectedRace !== "all" ||
         selectedTier !== "all" ||
+        selectedTag !== "all" ||
         activeChips.size > 0 ||
         document.getElementById("searchInput").value.trim() !== "";
       document.getElementById("clearFiltersBtn").classList.toggle("show", hasAnyFilter);
@@ -1763,25 +1790,20 @@
       const now = Math.floor(Date.now() / 1000);
 
       let onlineCount = 0;
-      let totalLv = 0;
-      let maxLv = 0;
-      let totalBeli = 0;
-      let totalBounty = 0;
-      let totalFrag = 0;
-      let totalMythic = 0;
-      let totalLegendary = 0;
-      let godhumanCount = 0;
-      let cdkCount = 0;
-      let soulGuitarCount = 0;
-      let mirrorCount = 0;
-      let valkyrieCount = 0;
-      let leverCount = 0;
-      let v3AccCount = 0;
-      let totalV3Races = 0;
-      let v4AccCount = 0;
-      let totalV4Races = 0;
+      let stuckCount = 0;
+      let sea1Count = 0, sea2Count = 0, sea3Count = 0;
+      let totalLv = 0, maxLv = 0;
+      let totalBeli = 0, totalBounty = 0, totalFrag = 0;
+      let totalMythic = 0, totalLegendary = 0;
+      let godhumanCount = 0, sanguineCount = 0;
+      let cdkCount = 0, soulGuitarCount = 0;
+      let sharkAnchorCount = 0, ttkCount = 0, hallowScytheCount = 0;
+      let mirrorCount = 0, valkyrieCount = 0, leverCount = 0;
+      let v3AccCount = 0, totalV3Races = 0, v4AccCount = 0, totalV4Races = 0;
+      let totalScrollsAll = 0, totalMythScrolls = 0, totalLegScrolls = 0;
 
       const missingAvatarIds = [];
+      let progressDirty = false;
 
       const enriched = accounts.map(raw => {
         const lastSeenRaw = pick(raw, ["lastSeen", "updatedAt", "timestamp"], 0);
@@ -1794,29 +1816,75 @@
         const userId = String(pick(raw, ["userId", "UserId", "id"], "?"));
         const fbKey = String(raw._fbKey || userId);
         const level = Number(pick(raw, ["level", "Level"], 0) || 0);
+        const sea = Number(pick(raw, ["sea", "Sea"], 0) || 0);
         const beli = Number(pick(raw, ["beli", "Beli"], 0) || 0);
         const bounty = Number(pick(raw, ["bounty", "Bounty"], 0) || 0);
         const fragments = Number(pick(raw, ["fragments", "Fragments", "frag"], 0) || 0);
+        const tag = String(pick(raw, ["tag", "Tag"], "") || "").trim();
+
+        const sig = `${level}|${beli}|${fragments}|${bounty}`;
+        const prevProg = localProgressMap[fbKey];
+        if (!prevProg || prevProg.sig !== sig) {
+          localProgressMap[fbKey] = { sig, ts: now };
+          progressDirty = true;
+        }
+        const luaLastProg = Number(pick(raw, ["lastProgressAt"], 0) || 0);
+        const effectiveProgTs = luaLastProg > 0 ? luaLastProg : (localProgressMap[fbKey]?.ts || now);
+        const luaStuck = isUnlocked(pick(raw, ["stuck"], false));
+        const idleMin = Math.max(0, Math.floor((now - effectiveProgTs) / 60));
+        const stuckMinutes = Number(pick(raw, ["stuckMinutes"], idleMin) || idleMin);
+        const isStuck = isOnline && level < 2600 && (luaStuck || (now - effectiveProgTs) >= STUCK_TIMEOUT_SEC);
+
+        if (isOnline) {
+          offlineAlertedMap[fbKey] = false;
+        } else if (discordCfg.offlineAlert && lastSeenSec > 0 && (now - lastSeenSec) >= OFFLINE_ALERT_SEC && !offlineAlertedMap[fbKey]) {
+          offlineAlertedMap[fbKey] = true;
+          const rawUser = String(pick(raw, ["username", "Username", "name"], "Unknown"));
+          sendBrowserDiscordWebhook(
+            `🔴 ACCOUNT OFFLINE • ${rawUser}`,
+            `Tài khoản **${rawUser}** (ID: ${userId}) đã mất kết nối hơn **${Math.floor((now - lastSeenSec) / 60)} phút**!`,
+            15158332,
+            [
+              { name: "Level", value: fmtNum(level), inline: true },
+              { name: "Sea", value: sea > 0 ? `Sea ${sea}` : "-", inline: true },
+              { name: "Tag", value: tag || "-", inline: true }
+            ]
+          );
+        }
 
         const fruitList = sanitizeFruits(toList(pick(raw, ["fruits", "devilFruits", "fruit"], [])));
-        const fruitTotalCount = fruitList.reduce((sum, f) => sum + extractFruitQuantity(f), 0);
+        const fruitTotalCount = fruitList.reduce((sum, f) => sum + extractQty(f), 0);
+
+        const materialList = toList(pick(raw, ["materials"], []));
+        const scrollList = toList(pick(raw, ["scrolls"], []));
+        const gamepassList = toList(pick(raw, ["gamepasses"], []));
+        const permFruitList = toList(pick(raw, ["permFruits"], []));
+
+        const totalScrolls = Number(pick(raw, ["totalScrolls"], null) ?? scrollList.reduce((s, x) => s + extractQty(x), 0));
+        const mythicalScrolls = Number(pick(raw, ["mythicalScrolls"], 0) || 0);
+        const legendaryScrolls = Number(pick(raw, ["legendaryScrolls"], 0) || 0);
 
         const mythicRaw = pick(raw, ["mythicalCount", "mythicCount", "mythicalFruits", "mythicFruits"], null);
         const legendaryRaw = pick(raw, ["legendaryCount", "legendaryFruits"], null);
-
         const mythicCount = mythicRaw !== null
           ? (Array.isArray(mythicRaw) || typeof mythicRaw === "object" ? sanitizeFruits(toList(mythicRaw)).length : Number(mythicRaw || 0))
           : countByRarity(fruitList, MYTHICAL_LIST);
-
         const legendaryCount = legendaryRaw !== null
           ? (Array.isArray(legendaryRaw) || typeof legendaryRaw === "object" ? sanitizeFruits(toList(legendaryRaw)).length : Number(legendaryRaw || 0))
           : countByRarity(fruitList, LEGENDARY_LIST);
 
         const hasGodhuman = isUnlocked(pick(raw, ["godhuman", "Godhuman", "hasGodhuman"], false));
-        const hasCdk = isUnlocked(pick(raw, ["cdk", "CDK", "cursedDualKatana", "CursedDualKatana", "hasCdk"], false));
-        const hasSoulGuitar = isUnlocked(pick(raw, ["soulGuitar", "skullGuitar", "SoulGuitar", "soul_guitar", "sg"], false));
-        const hasMirrorFractal = isUnlocked(pick(raw, ["mirrorFractal", "MirrorFractal", "mirror_fractal", "manhGuong", "mf"], false));
-        const hasValkyrieHelm = isUnlocked(pick(raw, ["valkyrieHelm", "ValkyrieHelm", "valkyrie_helm", "muValkyrie", "vh"], false));
+        const hasSanguine = isUnlocked(pick(raw, ["sanguineArt", "sanguine", "SanguineArt"], false));
+        const hasCdk = isUnlocked(pick(raw, ["cdk", "CDK", "cursedDualKatana", "hasCdk"], false));
+        const hasSoulGuitar = isUnlocked(pick(raw, ["soulGuitar", "skullGuitar", "SoulGuitar", "sg"], false));
+        const hasSharkAnchor = isUnlocked(pick(raw, ["sharkAnchor", "SharkAnchor"], false));
+        const hasTtk = isUnlocked(pick(raw, ["ttk", "TTK", "trueTripleKatana"], false));
+        const hasHallowScythe = isUnlocked(pick(raw, ["hallowScythe", "HallowScythe"], false));
+        const hasDragonheart = isUnlocked(pick(raw, ["dragonheart", "Dragonheart"], false));
+        const hasDragonstorm = isUnlocked(pick(raw, ["dragonstorm", "Dragonstorm"], false));
+        const hasDarkBlade = isUnlocked(pick(raw, ["darkBlade", "DarkBlade"], false));
+        const hasMirrorFractal = isUnlocked(pick(raw, ["mirrorFractal", "MirrorFractal", "manhGuong", "mf"], false));
+        const hasValkyrieHelm = isUnlocked(pick(raw, ["valkyrieHelm", "ValkyrieHelm", "muValkyrie", "vh"], false));
 
         const currentRace = normalizeRaceName(pick(raw, ["race", "currentRace", "Race"], "-"));
         const v4Races = normalizeRaceList(toList(pick(raw, ["raceV4", "v4Races", "racesV4", "unlockedV4"], [])));
@@ -1825,7 +1893,6 @@
           ...v4Races
         ]);
 
-        // Bậc tộc hiện tại: V4 / V3, còn V2 hay V1 đều quy về V1
         const rawTier = String(pick(raw, ["raceTier"], "")).toUpperCase();
         let raceTier = "V1";
         if (rawTier === "V4" || rawTier === "V3" || rawTier === "V1") {
@@ -1835,6 +1902,7 @@
           else if (v3Races.includes(currentRace)) raceTier = "V3";
           else raceTier = "V1";
         }
+        const v4Gear = raceTier === "V4" ? Number(pick(raw, ["v4Gear"], 0) || 0) : 0;
 
         const rawPullLever = pick(raw, ["pullLever", "PullLever", "leverPulled", "gatCan"], null);
         const hasNonDracoV4 = v4Races.some(r => r.toLowerCase() !== "draco");
@@ -1842,17 +1910,26 @@
 
         const rawEquipped = String(pick(raw, ["devilFruit", "equippedFruit", "currentFruit", "fruitEquipped"], "-"));
         const devilFruit = NON_FRUIT_WEAPONS.some(w => rawEquipped.toLowerCase().includes(w)) ? "-" : (rawEquipped || "-");
+        const fruitMastery = Number(pick(raw, ["fruitMastery"], 0) || 0);
+        const equippedMelee = String(pick(raw, ["equippedMelee"], "-") || "-");
+        const meleeMastery = Number(pick(raw, ["meleeMastery"], 0) || 0);
+        const equippedSword = String(pick(raw, ["equippedSword"], "-") || "-");
+        const swordMastery = Number(pick(raw, ["swordMastery"], 0) || 0);
+        const equippedGun = String(pick(raw, ["equippedGun"], "-") || "-");
+        const gunMastery = Number(pick(raw, ["gunMastery"], 0) || 0);
 
         const rawUsername = String(pick(raw, ["username", "Username", "name"], "Unknown"));
         const customAvatar = String(pick(raw, ["avatarUrl", "avatar", "headshot"], "") || "");
-        if (!customAvatar && !avatarCache[userId]) {
-          missingAvatarIds.push(userId);
-        }
+        if (!customAvatar && !avatarCache[userId]) missingAvatarIds.push(userId);
         const avatarSrc = customAvatar || avatarCache[userId] || AVATAR_FALLBACK;
         const fruitIconSrc = String(pick(raw, ["fruitIcon", "devilFruitIcon", "icon"], ICONS.brand));
         const invDebug = String(pick(raw, ["invDebug"], "") || "");
 
         if (isOnline) onlineCount++;
+        if (isStuck) stuckCount++;
+        if (sea === 1) sea1Count++;
+        else if (sea === 2) sea2Count++;
+        else if (sea === 3) sea3Count++;
         totalLv += level;
         if (level > maxLv) maxLv = level;
         totalBeli += beli;
@@ -1861,55 +1938,53 @@
         totalMythic += mythicCount;
         totalLegendary += legendaryCount;
         if (hasGodhuman) godhumanCount++;
+        if (hasSanguine) sanguineCount++;
         if (hasCdk) cdkCount++;
         if (hasSoulGuitar) soulGuitarCount++;
+        if (hasSharkAnchor) sharkAnchorCount++;
+        if (hasTtk) ttkCount++;
+        if (hasHallowScythe) hallowScytheCount++;
         if (hasMirrorFractal) mirrorCount++;
         if (hasValkyrieHelm) valkyrieCount++;
         if (hasPullLever) leverCount++;
-        if (v3Races.length > 0) {
-          v3AccCount++;
-          totalV3Races += v3Races.length;
-        }
-        if (v4Races.length > 0) {
-          v4AccCount++;
-          totalV4Races += v4Races.length;
-        }
+        if (v3Races.length > 0) { v3AccCount++; totalV3Races += v3Races.length; }
+        if (v4Races.length > 0) { v4AccCount++; totalV4Races += v4Races.length; }
+        totalScrollsAll += totalScrolls;
+        totalMythScrolls += mythicalScrolls;
+        totalLegScrolls += legendaryScrolls;
 
         return {
-          ...raw,
-          fbKey,
-          userId,
-          rawUsername,
+          ...raw, fbKey, userId, rawUsername,
           displayUsername: formatUsernameDisplay(rawUsername, hideUsername),
           note: String(pick(raw, ["note", "Note", "orderNote"], "") || ""),
-          isOnline,
-          level,
-          beli,
-          bounty,
-          fragments,
-          currentRace,
-          raceTier,
-          devilFruit,
-          v3Races,
-          v4Races,
-          hasPullLever,
-          hasGodhuman,
-          hasCdk,
-          hasSoulGuitar,
-          hasMirrorFractal,
-          hasValkyrieHelm,
-          fruitList,
-          fruitTotalCount,
-          mythicCount,
-          legendaryCount,
-          invDebug,
-          avatarSrc,
-          fruitIconSrc,
-          lastSeenSec
+          tag, isOnline, isStuck, stuckMinutes, sea,
+          level, beli, bounty, fragments,
+          currentRace, raceTier, v4Gear,
+          devilFruit, fruitMastery,
+          equippedMelee, meleeMastery,
+          equippedSword, swordMastery,
+          equippedGun, gunMastery,
+          v3Races, v4Races, hasPullLever,
+          hasGodhuman, hasSanguine, hasCdk, hasSoulGuitar,
+          hasSharkAnchor, hasTtk, hasHallowScythe, hasDragonheart, hasDragonstorm, hasDarkBlade,
+          hasMirrorFractal, hasValkyrieHelm,
+          fruitList, fruitTotalCount, mythicCount, legendaryCount,
+          materialList, scrollList, totalScrolls, mythicalScrolls, legendaryScrolls,
+          gamepassList, permFruitList,
+          invDebug, avatarSrc, fruitIconSrc, lastSeenSec
         };
       });
 
+      if (progressDirty) {
+        try { localStorage.setItem(progressStoreKey, JSON.stringify(localProgressMap)); } catch (e) {}
+      }
+
       document.getElementById("mOnline").textContent = `${onlineCount}/${accounts.length}`;
+      document.getElementById("seaSummary").innerHTML = `
+        <span class="sea-pill sea-1">Sea 1: ${sea1Count}</span>
+        <span class="sea-pill sea-2">Sea 2: ${sea2Count}</span>
+        <span class="sea-pill sea-3">Sea 3: ${sea3Count}</span>
+      `;
       setMetricVal("mAvgLv", fmtNum(accounts.length ? Math.round(totalLv / accounts.length) : 0));
       setMetricVal("mMaxLv", fmtNum(maxLv));
       setCompactMetric("mBeli", "mBeliSub", totalBeli, "across fleet");
@@ -1918,8 +1993,12 @@
       setMetricVal("mMythic", fmtNum(totalMythic));
       setMetricVal("mLegendary", fmtNum(totalLegendary));
       setMetricVal("mGodhuman", fmtNum(godhumanCount));
+      setMetricVal("mSanguine", fmtNum(sanguineCount));
       setMetricVal("mCdk", fmtNum(cdkCount));
       setMetricVal("mSoulGuitar", fmtNum(soulGuitarCount));
+      setMetricVal("mSharkAnchor", fmtNum(sharkAnchorCount));
+      setMetricVal("mTtk", fmtNum(ttkCount));
+      setMetricVal("mHallowScythe", fmtNum(hallowScytheCount));
       setMetricVal("mMirror", fmtNum(mirrorCount));
       setMetricVal("mValkyrie", fmtNum(valkyrieCount));
       setMetricVal("mLever", fmtNum(leverCount));
@@ -1927,51 +2006,81 @@
       document.getElementById("mV3Sub").textContent = `${fmtNum(v3AccCount)} acc đã mở V3`;
       setMetricVal("mV4", fmtNum(totalV4Races));
       document.getElementById("mV4Sub").textContent = `${fmtNum(v4AccCount)} acc đã mở V4`;
+      setMetricVal("mScrolls", fmtNum(totalScrollsAll));
+      document.getElementById("mScrollsSub").textContent = `${fmtNum(totalMythScrolls)} Myth • ${fmtNum(totalLegScrolls)} Leg`;
+      setMetricVal("mStuck", fmtNum(stuckCount));
 
-      if (missingAvatarIds.length) {
-        fetchMissingAvatars(missingAvatarIds);
-      }
+      if (missingAvatarIds.length) fetchMissingAvatars(missingAvatarIds);
 
       const filtered = enriched.filter(a => {
         if (currentFilter === "on" && !a.isOnline) return false;
         if (currentFilter === "off" && a.isOnline) return false;
+        if (currentFilter === "stuck" && !a.isStuck) return false;
+
+        if (selectedSea !== "all" && String(a.sea) !== selectedSea) return false;
+
+        if (selectedTag === "__none__") {
+          if (a.tag !== "") return false;
+        } else if (selectedTag !== "all") {
+          if (a.tag !== selectedTag) return false;
+        }
 
         if (selectedRace !== "all") {
-          if (selectedTier === "v4") {
+          if (selectedTier === "v4full") {
+            if (!(a.currentRace === selectedRace && a.v4Gear >= 5)) return false;
+          } else if (selectedTier === "v4") {
             if (!a.v4Races.includes(selectedRace)) return false;
           } else if (selectedTier === "v3") {
             if (!a.v3Races.includes(selectedRace)) return false;
           } else if (selectedTier === "v1") {
             if (a.currentRace !== selectedRace || a.raceTier !== "V1") return false;
           } else {
-            if (a.currentRace !== selectedRace && !a.v3Races.includes(selectedRace) && !a.v4Races.includes(selectedRace)) {
-              return false;
-            }
+            if (a.currentRace !== selectedRace && !a.v3Races.includes(selectedRace) && !a.v4Races.includes(selectedRace)) return false;
           }
         } else {
+          if (selectedTier === "v4full" && a.v4Gear < 5) return false;
           if (selectedTier === "v4" && a.v4Races.length === 0) return false;
           if (selectedTier === "v3" && a.v3Races.length === 0) return false;
           if (selectedTier === "v1" && a.raceTier !== "V1") return false;
         }
 
         if (activeChips.has("godhuman") && !a.hasGodhuman) return false;
+        if (activeChips.has("sanguine") && !a.hasSanguine) return false;
         if (activeChips.has("cdk") && !a.hasCdk) return false;
         if (activeChips.has("soulGuitar") && !a.hasSoulGuitar) return false;
+        if (activeChips.has("sharkAnchor") && !a.hasSharkAnchor) return false;
+        if (activeChips.has("ttk") && !a.hasTtk) return false;
+        if (activeChips.has("hallowScythe") && !a.hasHallowScythe) return false;
+        if (activeChips.has("dragonheart") && !a.hasDragonheart) return false;
+        if (activeChips.has("dragonstorm") && !a.hasDragonstorm) return false;
         if (activeChips.has("mirrorFractal") && !a.hasMirrorFractal) return false;
         if (activeChips.has("valkyrieHelm") && !a.hasValkyrieHelm) return false;
         if (activeChips.has("pullLever") && !a.hasPullLever) return false;
         if (activeChips.has("mythical") && a.mythicCount <= 0) return false;
         if (activeChips.has("legendary") && a.legendaryCount <= 0) return false;
+        if (activeChips.has("scrolls") && a.totalScrolls <= 0) return false;
+        if (activeChips.has("gpPerm") && (a.gamepassList.length + a.permFruitList.length) <= 0) return false;
 
         if (!q) return true;
         const blob = [
-          a.userId, a.rawUsername, a.displayUsername, a.note,
+          a.userId, a.rawUsername, a.displayUsername, a.note, a.tag,
+          a.sea > 0 ? `sea ${a.sea} s${a.sea}` : "",
           a.currentRace, a.raceTier, `${a.currentRace} ${a.raceTier}`,
-          a.devilFruit, ...a.v3Races, ...a.v4Races, ...a.fruitList,
+          a.v4Gear >= 5 ? "full gear" : "",
+          a.devilFruit, a.equippedMelee, a.equippedSword, a.equippedGun,
+          ...a.v3Races, ...a.v4Races, ...a.fruitList, ...a.materialList, ...a.scrollList, ...a.gamepassList, ...a.permFruitList,
+          a.isStuck ? "stuck kẹt farm" : "",
           a.hasPullLever ? "gạt cần pull lever" : "",
           a.hasGodhuman ? "godhuman" : "",
+          a.hasSanguine ? "sanguine art" : "",
           a.hasCdk ? "cdk cursed dual katana" : "",
           a.hasSoulGuitar ? "sg soul guitar skull guitar" : "",
+          a.hasSharkAnchor ? "shark anchor" : "",
+          a.hasTtk ? "ttk true triple katana" : "",
+          a.hasHallowScythe ? "hallow scythe" : "",
+          a.hasDragonheart ? "dragonheart" : "",
+          a.hasDragonstorm ? "dragonstorm" : "",
+          a.hasDarkBlade ? "dark blade yoru" : "",
           a.hasMirrorFractal ? "mf mirror fractal mảnh gương" : "",
           a.hasValkyrieHelm ? "vh valkyrie helm mũ valkyrie" : ""
         ].join(" ").toLowerCase();
@@ -1980,41 +2089,39 @@
 
       filtered.sort((a, b) => {
         switch (currentSort) {
-          case "level_desc":
-            return (b.level - a.level) || (b.beli - a.beli);
-          case "level_asc":
-            return (a.level - b.level) || (a.beli - b.beli);
-          case "beli_desc":
-            return (b.beli - a.beli) || (b.level - a.level);
-          case "frag_desc":
-            return (b.fragments - a.fragments) || (b.level - a.level);
-          case "bounty_desc":
-            return (b.bounty - a.bounty) || (b.level - a.level);
-          case "fruits_desc":
-            return (b.fruitTotalCount - a.fruitTotalCount) || (b.mythicCount - a.mythicCount);
-          case "seen_desc":
-            return (b.lastSeenSec - a.lastSeenSec);
-          case "name_asc":
-            return a.displayUsername.localeCompare(b.displayUsername);
+          case "level_desc": return (b.level - a.level) || (b.beli - a.beli);
+          case "level_asc": return (a.level - b.level) || (a.beli - b.beli);
+          case "beli_desc": return (b.beli - a.beli) || (b.level - a.level);
+          case "frag_desc": return (b.fragments - a.fragments) || (b.level - a.level);
+          case "bounty_desc": return (b.bounty - a.bounty) || (b.level - a.level);
+          case "fruits_desc": return (b.fruitTotalCount - a.fruitTotalCount) || (b.mythicCount - a.mythicCount);
+          case "scrolls_desc": return (b.totalScrolls - a.totalScrolls) || (b.mythicalScrolls - a.mythicalScrolls);
+          case "stuck_first": return (Number(b.isStuck) - Number(a.isStuck)) || (b.stuckMinutes - a.stuckMinutes) || (b.level - a.level);
+          case "seen_desc": return (b.lastSeenSec - a.lastSeenSec);
+          case "name_asc": return a.displayUsername.localeCompare(b.displayUsername);
           default:
             return (Number(b.isOnline) - Number(a.isOnline)) || (b.level - a.level) || (b.lastSeenSec - a.lastSeenSec);
         }
       });
 
       lastFiltered = filtered;
-      document.getElementById("filterCount").textContent =
-        `Đang hiện ${filtered.length} / ${accounts.length} tài khoản`;
+      document.getElementById("filterCount").textContent = `Đang hiện ${filtered.length} / ${accounts.length} tài khoản`;
       updateClearButton();
       updateSortArrow();
 
       const tbody = document.getElementById("tbody");
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="17" class="empty-row">Không có tài khoản nào khớp bộ lọc hiện tại.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="22" class="empty-row">Không có tài khoản nào khớp bộ lọc hiện tại.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(a => `
-        <tr>
+      tbody.innerHTML = filtered.map(a => {
+        const statusHtml = a.isStuck
+          ? `<span class="badge stuck" title="Không tăng Level/Beli/Frags trong ${a.stuckMinutes} phút">⚠ Stuck ${a.stuckMinutes}p</span>`
+          : `<span class="badge ${a.isOnline ? "on" : "off"}">${a.isOnline ? "Online" : "Offline"}</span>`;
+
+        return `
+        <tr class="${a.isStuck ? "row-stuck" : ""}">
           <td>
             <div class="acc-cell">
               <div class="avatar-wrap">
@@ -2022,30 +2129,44 @@
                 <img class="fruit-badge-icon" src="${esc(a.fruitIconSrc)}" alt="bf" onerror="this.src='${ICONS.brand}'" />
               </div>
               <div>
-                <strong>${esc(a.displayUsername)}</strong><br>
-                <span style="color:#94a3b8;font-size:11px">ID: ${esc(a.userId)}</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <strong>${esc(a.displayUsername)}</strong>
+                  ${renderSeaPill(a.sea)}
+                </div>
+                <div class="acc-meta-row">
+                  <span style="color:#94a3b8;font-size:10.5px">ID: ${esc(a.userId)}</span>
+                  ${renderTagSelect(a.fbKey, a.tag)}
+                </div>
               </div>
             </div>
           </td>
-          <td><span class="badge ${a.isOnline ? "on" : "off"}">${a.isOnline ? "Online" : "Offline"}</span></td>
+          <td>${statusHtml}</td>
           <td><strong>${fmtNum(a.level)}</strong></td>
           <td>
             <div class="stat-group">
               <div class="stat-item"><span class="stat-k" style="color:#c084fc">ƒ Frags</span><span class="stat-v" title="${fmtNum(a.fragments)}">${fmtNum(a.fragments)}</span></div>
               <div class="stat-item"><span class="stat-k" style="color:#4ade80">$ Beli</span><span class="stat-v" title="${fmtNum(a.beli)}">${fmtCompact(a.beli)}</span></div>
-              <div class="stat-item"><span class="stat-k">Race</span><span class="stat-v">${renderRaceWithTier(a.currentRace, a.raceTier)}</span></div>
+              <div class="stat-item"><span class="stat-k">Race</span><span class="stat-v">${renderRaceWithTier(a.currentRace, a.raceTier, a.v4Gear)}</span></div>
             </div>
           </td>
-          <td style="white-space:nowrap"><strong>${esc(a.devilFruit)}</strong></td>
+          <td class="df-cell">
+            <div class="df-name">${esc(a.devilFruit)}</div>
+            ${a.fruitMastery > 0 ? `<div class="mastery-sub">Mastery: ${fmtNum(a.fruitMastery)}</div>` : ""}
+          </td>
+          <td>${renderLoadout(a)}</td>
           <td>${renderIconPill(a.hasPullLever, "pill-lever", "pullLever", "Đã gạt", "Chưa gạt")}</td>
           <td>${renderRaceDropdown(a.fbKey, "raceV3", "V3", a.v3Races)}</td>
           <td>${renderRaceDropdown(a.fbKey, "raceV4", "V4", a.v4Races)}</td>
           <td>${renderIconPill(a.hasGodhuman, "pill-yes", "godhuman")}</td>
+          <td>${renderIconPill(a.hasSanguine, "pill-sang", "sanguine")}</td>
           <td>${renderIconPill(a.hasCdk, "pill-cdk", "cdk")}</td>
           <td>${renderIconPill(a.hasSoulGuitar, "pill-sg", "soulGuitar")}</td>
           <td>${renderIconPill(a.hasMirrorFractal, "pill-mf", "mirrorFractal")}</td>
           <td>${renderIconPill(a.hasValkyrieHelm, "pill-vh", "valkyrieHelm")}</td>
+          <td>${renderExtraWeapons(a)}</td>
           <td>${renderFruitDropdown(a.fruitList, a.invDebug)}</td>
+          <td>${renderMatScrollDropdown(a.materialList, a.scrollList, a.totalScrolls)}</td>
+          <td>${renderGpPermDropdown(a.gamepassList, a.permFruitList)}</td>
           <td>
             <div class="note-box">
               <span class="note-text" title="${esc(a.note)}">${esc(a.note || "-")}</span>
@@ -2055,20 +2176,30 @@
           <td style="white-space:nowrap">${fmtAgo(a.lastSeenSec)}</td>
           <td style="white-space:nowrap">
             <div class="action-btns">
-              <button class="reset-btn" type="button" title="Reset dữ liệu Tộc V3, V4 và Gạt cần bị kẹt trên Firebase" data-fbkey="${esc(a.fbKey)}" data-name="${esc(a.displayUsername)}" data-uid="${esc(a.userId)}">↺ Reset V3/V4</button>
+              <button class="reset-btn" type="button" title="Reset Tộc V3, V4 và Gạt cần" data-fbkey="${esc(a.fbKey)}" data-name="${esc(a.displayUsername)}" data-uid="${esc(a.userId)}">↺ V3/V4</button>
               <button class="del-btn" type="button" title="Xóa tài khoản này khỏi Firebase" data-fbkey="${esc(a.fbKey)}" data-name="${esc(a.displayUsername)}" data-uid="${esc(a.userId)}">🗑 Xóa</button>
             </div>
           </td>
-        </tr>
-      `).join("");
+        </tr>`;
+      }).join("");
     }
+
+    document.getElementById("tbody").addEventListener("change", (e) => {
+      const tagSel = e.target.closest(".tag-select");
+      if (!tagSel) return;
+      const fbKey = tagSel.dataset.fbkey;
+      let val = tagSel.value;
+      if (val === "__custom__") {
+        const custom = prompt("Nhập tên Tag mới (ví dụ: Lô 2, Acc Khách, Máy 5...):", "");
+        if (custom === null) { render(); return; }
+        val = custom.trim();
+      }
+      updateAccountTag(fbKey, val);
+    });
 
     document.getElementById("tbody").addEventListener("click", (e) => {
       const noteBtn = e.target.closest(".edit-btn");
-      if (noteBtn) {
-        editNote(noteBtn.dataset.fbkey, noteBtn.dataset.note || "");
-        return;
-      }
+      if (noteBtn) { editNote(noteBtn.dataset.fbkey, noteBtn.dataset.note || ""); return; }
       const raceBtn = e.target.closest(".race-edit-btn");
       if (raceBtn) {
         const list = (raceBtn.dataset.races || "").split(",").filter(Boolean);
@@ -2095,6 +2226,42 @@
     document.getElementById("raceModalSave").addEventListener("click", saveRaceModal);
     document.getElementById("raceModal").addEventListener("click", (e) => {
       if (e.target.id === "raceModal") closeRaceModal();
+    });
+
+    document.getElementById("discordModalBtn").addEventListener("click", () => {
+      document.getElementById("discordWebhookInput").value = discordCfg.webhook || DEFAULT_DISCORD_WEBHOOK;
+      document.getElementById("discordOfflineToggle").checked = Boolean(discordCfg.offlineAlert);
+      document.getElementById("discordModal").classList.add("open");
+    });
+
+    document.getElementById("discordModalCancel").addEventListener("click", () => {
+      document.getElementById("discordModal").classList.remove("open");
+    });
+
+    document.getElementById("discordModal").addEventListener("click", (e) => {
+      if (e.target.id === "discordModal") document.getElementById("discordModal").classList.remove("open");
+    });
+
+    document.getElementById("discordModalSave").addEventListener("click", () => {
+      discordCfg.webhook = document.getElementById("discordWebhookInput").value.trim() || DEFAULT_DISCORD_WEBHOOK;
+      discordCfg.offlineAlert = Boolean(document.getElementById("discordOfflineToggle").checked);
+      try { localStorage.setItem(discordCfgKey, JSON.stringify(discordCfg)); } catch (e) {}
+      updateDiscordButtonState();
+      document.getElementById("discordModal").classList.remove("open");
+    });
+
+    document.getElementById("discordTestBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("discordTestBtn");
+      discordCfg.webhook = document.getElementById("discordWebhookInput").value.trim() || DEFAULT_DISCORD_WEBHOOK;
+      btn.textContent = "Đang gửi...";
+      const ok = await sendBrowserDiscordWebhook(
+        "✅ TrackStat Webhook Connected!",
+        `Kết nối thành công từ trang quản lý **TrackStat Blox Fruits** (${accounts.length} tài khoản trong hệ thống).`,
+        3066993,
+        [{ name: "Online", value: document.getElementById("mOnline").textContent, inline: true }]
+      );
+      btn.textContent = "⚡ Test Webhook";
+      alert(ok ? "Đã gửi tin nhắn test lên Discord thành công!" : "Không gửi được từ trình duyệt (trình duyệt có thể chặn CORS). Hãy bấm nút DC ngay trên TrackStat Notepad trong game để test Webhook!");
     });
 
     async function fetchData() {
@@ -2129,20 +2296,11 @@
       });
     });
 
-    document.getElementById("raceFilter").addEventListener("change", (e) => {
-      selectedRace = e.target.value;
-      render();
-    });
-
-    document.getElementById("tierFilter").addEventListener("change", (e) => {
-      selectedTier = e.target.value;
-      render();
-    });
-
-    document.getElementById("sortSelect").addEventListener("change", (e) => {
-      currentSort = e.target.value;
-      render();
-    });
+    document.getElementById("seaFilter").addEventListener("change", (e) => { selectedSea = e.target.value; render(); });
+    document.getElementById("raceFilter").addEventListener("change", (e) => { selectedRace = e.target.value; render(); });
+    document.getElementById("tierFilter").addEventListener("change", (e) => { selectedTier = e.target.value; render(); });
+    document.getElementById("tagFilter").addEventListener("change", (e) => { selectedTag = e.target.value; render(); });
+    document.getElementById("sortSelect").addEventListener("change", (e) => { currentSort = e.target.value; render(); });
 
     document.getElementById("thLevelSort").addEventListener("click", () => {
       currentSort = currentSort === "level_desc" ? "level_asc" : "level_desc";
@@ -2154,27 +2312,24 @@
       const chip = e.target.closest(".chip-btn");
       if (!chip) return;
       const key = chip.dataset.chip;
-      if (activeChips.has(key)) {
-        activeChips.delete(key);
-        chip.classList.remove("active");
-      } else {
-        activeChips.add(key);
-        chip.classList.add("active");
-      }
+      if (activeChips.has(key)) { activeChips.delete(key); chip.classList.remove("active"); }
+      else { activeChips.add(key); chip.classList.add("active"); }
       render();
     });
 
     document.getElementById("clearFiltersBtn").addEventListener("click", () => {
       currentFilter = "all";
+      selectedSea = "all";
       selectedRace = "all";
       selectedTier = "all";
+      selectedTag = "all";
       activeChips.clear();
       document.getElementById("searchInput").value = "";
+      document.getElementById("seaFilter").value = "all";
       document.getElementById("raceFilter").value = "all";
       document.getElementById("tierFilter").value = "all";
-      document.querySelectorAll(".btn[data-filter]").forEach(b => {
-        b.classList.toggle("active", b.dataset.filter === "all");
-      });
+      document.getElementById("tagFilter").value = "all";
+      document.querySelectorAll(".btn[data-filter]").forEach(b => b.classList.toggle("active", b.dataset.filter === "all"));
       document.querySelectorAll(".chip-btn").forEach(c => c.classList.remove("active"));
       render();
     });
@@ -2184,10 +2339,7 @@
       render();
     });
 
-    document.getElementById("manualRefreshBtn").addEventListener("click", () => {
-      fetchData();
-    });
-
+    document.getElementById("manualRefreshBtn").addEventListener("click", () => fetchData());
     document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
 
     fetchData();
