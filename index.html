@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Blox Fleet Metrics</title>
+  <title>TrackStat • Blox Fleet Metrics</title>
   <style>
     :root {
-      --bg: #0a0c11;
-      --card: #13161f;
-      --card-2: #181c27;
-      --border: #242938;
+      --bg: #07090e;
+      --card: #10131b;
+      --card-2: #161a25;
+      --border: #232838;
       --text: #f3f4f6;
-      --muted: #9ca3af;
+      --muted: #94a3b8;
       --green: #22c55e;
       --red: #ef4444;
       --blue: #3b82f6;
@@ -27,7 +27,10 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(circle at 20% 0%, #171d31 0%, var(--bg) 55%);
+      background:
+        radial-gradient(circle at 18% 0%, rgba(30, 41, 82, 0.45) 0%, transparent 45%),
+        radial-gradient(circle at 82% 8%, rgba(88, 28, 135, 0.22) 0%, transparent 40%),
+        var(--bg);
       color: var(--text);
       padding: 20px;
       overflow-x: hidden;
@@ -60,44 +63,87 @@
     .container {
       position: relative;
       z-index: 1;
-      max-width: 1680px;
+      max-width: 1740px;
       margin: 0 auto;
     }
 
     .header-row {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 14px;
       margin-bottom: 18px;
     }
 
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
     .bf-brand-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
+      width: 50px;
+      height: 50px;
+      border-radius: 13px;
       object-fit: cover;
-      border: 1px solid var(--border);
-      background: #1b2030;
+      border: 1px solid #30374d;
+      background: #141926;
+      box-shadow: 0 0 22px rgba(249, 115, 22, 0.22);
       flex-shrink: 0;
     }
 
     .header-tag {
       color: #f97316;
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
       text-transform: uppercase;
       margin-bottom: 2px;
     }
 
-    h1 { margin: 0; font-size: 26px; font-weight: 800; }
+    h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.3px; }
     .subtitle { color: var(--muted); font-size: 13px; margin-top: 2px; }
 
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34d399;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      animation: pulseDot 1.8s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
     .fleet-banner {
-      background: linear-gradient(90deg, rgba(19, 22, 31, 0.96), rgba(24, 30, 44, 0.96));
+      background: linear-gradient(90deg, rgba(16, 19, 27, 0.96), rgba(22, 28, 42, 0.96));
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 20px;
+      border-radius: 13px;
+      padding: 15px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -109,37 +155,90 @@
       font-size: 11px;
       color: var(--muted);
       text-transform: uppercase;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.7px;
+      font-weight: 700;
     }
 
     .fleet-banner .big-num { font-size: 32px; font-weight: 800; margin-top: 4px; }
-    .reporting-pill { color: #34d399; font-size: 13px; font-weight: 600; }
+    .reporting-pill { color: #34d399; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
 
+    /* Metric cards mang phong cách icon nổi bật */
     .metrics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
       gap: 12px;
       margin-bottom: 24px;
     }
 
     .metric-card {
-      background: var(--card);
+      position: relative;
+      background: linear-gradient(180deg, rgba(20, 24, 35, 0.96), rgba(14, 17, 25, 0.98));
       border: 1px solid var(--border);
-      border-top: 2px solid var(--accent-line, var(--blue));
-      border-radius: 10px;
-      padding: 14px;
+      border-radius: 13px;
+      padding: 13px 14px;
+      overflow: hidden;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .metric-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-line, var(--blue)), transparent);
+      opacity: 0.95;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      border-color: #353f59;
+    }
+
+    .metric-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 28px;
+    }
+
+    .metric-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #0d1018;
+      border: 1px solid #262e42;
+      overflow: hidden;
+    }
+
+    .metric-icon img {
+      width: 28px;
+      height: 28px;
+      display: block;
     }
 
     .metric-title {
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
-      color: var(--accent-line, var(--text));
+      letter-spacing: 0.5px;
+      color: #cbd5e1;
+      line-height: 1.2;
     }
 
-    .metric-value { font-size: 26px; font-weight: 800; margin: 8px 0 4px; }
-    .metric-sub { font-size: 12px; color: var(--muted); }
+    .metric-value {
+      font-size: 25px;
+      font-weight: 800;
+      margin: 10px 0 3px;
+      letter-spacing: -0.4px;
+    }
+
+    .metric-sub { font-size: 11.5px; color: var(--muted); }
 
     .accounts-heading { margin: 0 0 12px; font-size: 20px; font-weight: 800; }
 
@@ -153,24 +252,32 @@
 
     input[type="text"] {
       flex: 1;
-      min-width: 220px;
-      padding: 10px 12px;
-      border-radius: 8px;
+      min-width: 240px;
+      padding: 10px 13px;
+      border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
       font-size: 13px;
     }
 
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #3b82f6;
+    }
+
     .btn {
       padding: 9px 14px;
-      border-radius: 8px;
+      border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
       cursor: pointer;
       font-size: 13px;
       font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       transition: background 0.15s ease, border-color 0.15s ease;
     }
 
@@ -178,8 +285,8 @@
     .btn.active { background: var(--blue); border-color: var(--blue); }
 
     .btn.refresh-btn {
-      background: #1a2438;
-      border-color: #2c3e5e;
+      background: #162238;
+      border-color: #2c436b;
       color: #93c5fd;
     }
 
@@ -189,12 +296,24 @@
       color: #ffffff;
     }
 
+    .btn.export-btn {
+      background: #142620;
+      border-color: #234c3e;
+      color: #6ee7b7;
+    }
+
+    .btn.export-btn:hover {
+      background: #059669;
+      border-color: #059669;
+      color: #ffffff;
+    }
+
     .toggle-wrap {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 8px 12px;
-      border-radius: 8px;
+      border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--card);
       font-size: 13px;
@@ -233,7 +352,7 @@
     .table-wrap {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 13px;
       overflow-x: auto;
     }
 
@@ -246,22 +365,39 @@
       vertical-align: middle;
     }
 
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
     th {
       color: var(--muted);
       font-size: 11px;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.45px;
       background: var(--card-2);
       white-space: nowrap;
     }
 
+    .th-with-icon {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .th-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      vertical-align: middle;
+    }
+
     .sub-th {
       font-size: 10px;
-      color: #6b7280;
+      color: #64748b;
       text-transform: none;
       margin-top: 3px;
       display: flex;
-      gap: 10px;
+      gap: 12px;
     }
 
     .acc-cell { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
@@ -289,12 +425,12 @@
 
     .stat-group { display: flex; gap: 12px; flex-wrap: nowrap; align-items: center; white-space: nowrap; }
     .stat-item { display: flex; flex-direction: column; gap: 2px; }
-    .stat-k { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .stat-k { font-size: 10px; color: var(--muted); text-transform: uppercase; display: inline-flex; align-items: center; gap: 3px; }
     .stat-v { font-size: 12px; font-weight: 700; }
 
     .badge {
       display: inline-block;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
@@ -304,29 +440,65 @@
     .on { background: rgba(34, 197, 94, 0.16); color: var(--green); }
     .off { background: rgba(239, 68, 68, 0.16); color: var(--red); }
 
-    .yes-pill {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 6px;
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    .status-pill img {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+    }
+
+    .pill-yes {
       background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.28);
       color: #34d399;
-      font-weight: 700;
-      font-size: 12px;
-      white-space: nowrap;
     }
 
-    .lever-pill {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 6px;
+    .pill-cdk {
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+      color: #fb7185;
+    }
+
+    .pill-sg {
+      background: rgba(132, 204, 22, 0.16);
+      border: 1px solid rgba(132, 204, 22, 0.3);
+      color: #a3e635;
+    }
+
+    .pill-mf {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #38bdf8;
+    }
+
+    .pill-vh {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fbbf24;
+    }
+
+    .pill-lever {
       background: rgba(6, 182, 212, 0.16);
+      border: 1px solid rgba(6, 182, 212, 0.3);
       color: #22d3ee;
-      font-weight: 700;
-      font-size: 12px;
-      white-space: nowrap;
     }
 
-    .no-txt { color: #6b7280; font-size: 12px; white-space: nowrap; }
+    .pill-no {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.16);
+      color: #9ca3af;
+      font-weight: 600;
+    }
 
     select.fruit-select, select.race-select {
       padding: 5px 8px;
@@ -418,17 +590,8 @@
       padding: 18px;
     }
 
-    .modal-title {
-      margin: 0 0 6px;
-      font-size: 16px;
-      font-weight: 700;
-    }
-
-    .modal-sub {
-      color: var(--muted);
-      font-size: 12px;
-      margin-bottom: 14px;
-    }
+    .modal-title { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+    .modal-sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
 
     .race-checks {
       display: grid;
@@ -449,11 +612,7 @@
       font-size: 13px;
     }
 
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
   </style>
 </head>
 <body>
@@ -461,75 +620,161 @@
 
   <div class="container">
     <div class="header-row">
-      <img id="bfBrandIcon" class="bf-brand-icon" alt="Blox Fruits" />
-      <div>
-        <div class="header-tag"># Metrics</div>
-        <h1>Fleet metrics</h1>
-        <div class="subtitle" id="lastRefresh">Đang kết nối dữ liệu từ Firebase...</div>
+      <div class="header-left">
+        <img id="bfBrandIcon" class="bf-brand-icon" alt="Blox Fruits" />
+        <div>
+          <div class="header-tag"># TrackStat • Fleet Metrics</div>
+          <h1>TrackStat Blox Fruits</h1>
+          <div class="subtitle" id="lastRefresh">Đang kết nối dữ liệu từ Firebase...</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="live-badge"><span class="live-dot"></span>Session live</span>
+        <button class="btn export-btn" id="exportCsvBtn" type="button">⬇ Export Excel (CSV)</button>
+        <button class="btn refresh-btn" id="manualRefreshBtn" type="button">↻ Refresh</button>
       </div>
     </div>
 
     <div class="fleet-banner">
       <div>
-        <div class="label">Online / Total</div>
+        <div class="label">Online / Total Accounts</div>
         <div class="big-num" id="mOnline">0/0</div>
       </div>
-      <div class="reporting-pill">● reporting now</div>
+      <div class="reporting-pill"><span class="live-dot"></span>reporting now</div>
     </div>
 
     <div class="metrics-grid">
       <div class="metric-card" style="--accent-line: #38bdf8;">
-        <div class="metric-title">Avg level</div>
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="avgLevel" alt="avg" /></span>
+          <div class="metric-title">Avg level</div>
+        </div>
         <div class="metric-value" id="mAvgLv">0</div>
         <div class="metric-sub">per account</div>
       </div>
+
       <div class="metric-card" style="--accent-line: #f59e0b;">
-        <div class="metric-title">Max level</div>
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="maxLevel" alt="max" /></span>
+          <div class="metric-title">Max level</div>
+        </div>
         <div class="metric-value" id="mMaxLv">0</div>
         <div class="metric-sub">highest in fleet</div>
       </div>
+
       <div class="metric-card" style="--accent-line: #22c55e;">
-        <div class="metric-title">Total beli</div>
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="beli" alt="beli" /></span>
+          <div class="metric-title">Total beli</div>
+        </div>
         <div class="metric-value" id="mBeli">0</div>
         <div class="metric-sub">across fleet</div>
       </div>
-      <div class="metric-card" style="--accent-line: #f97316;">
-        <div class="metric-title">Total bounty</div>
+
+      <div class="metric-card" style="--accent-line: #f43f5e;">
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="bounty" alt="bounty" /></span>
+          <div class="metric-title">Total bounty</div>
+        </div>
         <div class="metric-value" id="mBounty">0</div>
         <div class="metric-sub">bounty / honor</div>
       </div>
-      <div class="metric-card" style="--accent-line: #c084fc;">
-        <div class="metric-title">Total fragments</div>
+
+      <div class="metric-card" style="--accent-line: #a855f7;">
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="fragments" alt="frag" /></span>
+          <div class="metric-title">Total fragments</div>
+        </div>
         <div class="metric-value" id="mFrag">0</div>
         <div class="metric-sub">all accounts</div>
       </div>
-      <div class="metric-card" style="--accent-line: #f43f5e;">
-        <div class="metric-title">Mythical fruits</div>
+
+      <div class="metric-card" style="--accent-line: #fb7185;">
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="mythical" alt="mythical" /></span>
+          <div class="metric-title">Mythical fruits</div>
+        </div>
         <div class="metric-value" id="mMythic">0</div>
         <div class="metric-sub">mythic+ owned</div>
       </div>
-      <div class="metric-card" style="--accent-line: #eab308;">
-        <div class="metric-title">Legendary fruits</div>
+
+      <div class="metric-card" style="--accent-line: #facc15;">
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="legendary" alt="legendary" /></span>
+          <div class="metric-title">Legendary fruits</div>
+        </div>
         <div class="metric-value" id="mLegendary">0</div>
         <div class="metric-sub">legendary owned</div>
       </div>
+
       <div class="metric-card" style="--accent-line: #10b981;">
-        <div class="metric-title">Godhuman</div>
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="godhuman" alt="godhuman" /></span>
+          <div class="metric-title">Godhuman</div>
+        </div>
         <div class="metric-value" id="mGodhuman">0</div>
         <div class="metric-sub">accounts unlocked</div>
       </div>
+
+      <div class="metric-card" style="--accent-line: #e11d48;">
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="cdk" alt="cdk" /></span>
+          <div class="metric-title">CDK</div>
+        </div>
+        <div class="metric-value" id="mCdk">0</div>
+        <div class="metric-sub">cursed dual katana</div>
+      </div>
+
+      <div class="metric-card" style="--accent-line: #84cc16;">
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="soulGuitar" alt="sg" /></span>
+          <div class="metric-title">Soul Guitar</div>
+        </div>
+        <div class="metric-value" id="mSoulGuitar">0</div>
+        <div class="metric-sub">accounts unlocked</div>
+      </div>
+
+      <div class="metric-card" style="--accent-line: #0ea5e9;">
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="mirrorFractal" alt="mf" /></span>
+          <div class="metric-title">Mirror Fractal</div>
+        </div>
+        <div class="metric-value" id="mMirror">0</div>
+        <div class="metric-sub">mảnh gương owned</div>
+      </div>
+
+      <div class="metric-card" style="--accent-line: #f59e0b;">
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="valkyrieHelm" alt="vh" /></span>
+          <div class="metric-title">Valkyrie Helm</div>
+        </div>
+        <div class="metric-value" id="mValkyrie">0</div>
+        <div class="metric-sub">mũ valkyrie owned</div>
+      </div>
+
       <div class="metric-card" style="--accent-line: #06b6d4;">
-        <div class="metric-title">Pull Lever</div>
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="pullLever" alt="lever" /></span>
+          <div class="metric-title">Pull Lever</div>
+        </div>
         <div class="metric-value" id="mLever">0</div>
         <div class="metric-sub">lever pulled</div>
       </div>
+
       <div class="metric-card" style="--accent-line: #60a5fa;">
-        <div class="metric-title">Race V3</div>
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="raceV3" alt="v3" /></span>
+          <div class="metric-title">Race V3</div>
+        </div>
         <div class="metric-value" id="mV3">0</div>
         <div class="metric-sub" id="mV3Sub">0 acc đã mở V3</div>
       </div>
+
       <div class="metric-card" style="--accent-line: #8b5cf6;">
-        <div class="metric-title">Race V4</div>
+        <div class="metric-head">
+          <span class="metric-icon"><img data-icon="raceV4" alt="v4" /></span>
+          <div class="metric-title">Race V4</div>
+        </div>
         <div class="metric-value" id="mV4">0</div>
         <div class="metric-sub" id="mV4Sub">0 acc đã mở V4</div>
       </div>
@@ -538,7 +783,7 @@
     <h2 class="accounts-heading">Accounts</h2>
 
     <div class="toolbar">
-      <input type="text" id="searchInput" placeholder="Tìm theo tên acc, ID, tộc, fruit, gạt cần, soul guitar, mảnh gương, mũ valkyrie..." />
+      <input type="text" id="searchInput" placeholder="Tìm theo tên acc, ID, tộc, fruit, cdk, godhuman, soul guitar, mảnh gương, mũ valkyrie, gạt cần..." />
       <button class="btn active" data-filter="all">All</button>
       <button class="btn" data-filter="on">On</button>
       <button class="btn" data-filter="off">Off</button>
@@ -547,7 +792,6 @@
         <span class="toggle-pill"></span>
         <span>Hide Username (***)</span>
       </label>
-      <button class="btn refresh-btn" id="manualRefreshBtn" type="button">↻ Refresh</button>
     </div>
 
     <div class="table-wrap">
@@ -561,15 +805,16 @@
               <div>Details</div>
               <div class="sub-th"><span>Frags</span><span>Beli</span><span>Race</span></div>
             </th>
-            <th>Devil Fruit</th>
-            <th>Gạt cần V4</th>
-            <th>Tộc V3</th>
-            <th>Tộc V4</th>
-            <th>Godhuman</th>
-            <th>Soul Guitar</th>
-            <th>Mảnh gương</th>
-            <th>Mũ Valkyrie</th>
-            <th>Fruits</th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="mythical" alt="" />Devil Fruit</span></th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="pullLever" alt="" />Gạt cần V4</span></th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="raceV3" alt="" />Tộc V3</span></th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="raceV4" alt="" />Tộc V4</span></th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="godhuman" alt="" />Godhuman</span></th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="cdk" alt="" />CDK</span></th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="soulGuitar" alt="" />Soul Guitar</span></th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="mirrorFractal" alt="" />Mảnh gương</span></th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="valkyrieHelm" alt="" />Mũ Valkyrie</span></th>
+            <th><span class="th-with-icon"><img class="th-icon" data-icon="legendary" alt="" />Fruits</span></th>
             <th>Note</th>
             <th>Last seen</th>
           </tr>
@@ -596,8 +841,8 @@
     const OFFLINE_TIMEOUT_SEC = 180;
     const ALL_RACES = ["Human", "Shark", "Angel", "Rabbit", "Cyborg", "Ghoul", "Draco"];
 
-    const MYTHICAL_LIST = ["dragon", "kitsune", "yeti", "leopard", "gas", "spirit", "control", "venom", "shadow", "dough", "t-rex", "trex", "mammoth", "gravity"];
-    const LEGENDARY_LIST = ["portal", "buddha", "rumble", "blizzard", "phoenix", "sound", "spider", "love", "pain", "quake", "creation"];
+    const MYTHICAL_LIST = ["dragon", "kitsune", "yeti", "leopard", "tiger", "gas", "spirit", "control", "venom", "shadow", "dough", "t-rex", "trex", "mammoth", "gravity"];
+    const LEGENDARY_LIST = ["portal", "buddha", "rumble", "lightning", "blizzard", "phoenix", "sound", "spider", "love", "pain", "quake", "creation"];
 
     const NON_FRUIT_WEAPONS = [
       "combat", "dark step", "electric", "water kung fu", "dragon breath",
@@ -606,22 +851,181 @@
       "cursed dual katana", "true triple katana", "shark anchor", "dark blade", "spikey trident"
     ];
 
-    const BF_FRUIT_ICON = "data:image/svg+xml;utf8," + encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-        <defs>
-          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#fb923c"/>
-            <stop offset="100%" stop-color="#dc2626"/>
-          </linearGradient>
-        </defs>
-        <rect width="48" height="48" rx="12" fill="#181c29"/>
-        <path d="M24 12c3-5 8-5 10-2-4 1-6 3-8 6-2-3-4-5-8-6 2-3 7-3 10 2z" fill="#22c55e"/>
-        <circle cx="24" cy="28" r="12" fill="url(#g1)"/>
-        <path d="M24 16c-4 4-4 20 0 24M15 24c5 2 13 2 18 0" stroke="#fef08a" stroke-width="2" fill="none" stroke-linecap="round"/>
-      </svg>
-    `);
+    const svgUri = (svg) => "data:image/svg+xml;utf8," + encodeURIComponent(svg.trim());
 
-    const AVATAR_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent(`
+    // Bộ icon đặc trưng sắc nét (SVG nội bộ, không bao giờ lỗi ảnh)
+    const ICONS = {
+      brand: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e1b4b"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+            <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fde047"/>
+              <stop offset="55%" stop-color="#f97316"/>
+              <stop offset="100%" stop-color="#dc2626"/>
+            </linearGradient>
+          </defs>
+          <rect width="48" height="48" rx="12" fill="url(#bg)"/>
+          <path d="M24 6c4 5 11 9 11 19a11 11 0 1 1-22 0c0-6 4-11 7-14 0 3 2 5 4 5-1-4 0-7 0-10z" fill="url(#flame)"/>
+          <circle cx="20" cy="27" r="2.3" fill="#fff"/>
+          <circle cx="28" cy="27" r="2.3" fill="#fff"/>
+          <path d="M19 33c2 2 8 2 10 0" stroke="#fef08a" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>
+      `),
+      avgLevel: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="#0b1524"/>
+          <path d="M6 22l6-6 4 4 9-10" stroke="#38bdf8" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M20 10h5v5" stroke="#38bdf8" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `),
+      maxLevel: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="#1e170a"/>
+          <path d="M10 8h12v6a6 6 0 0 1-12 0V8z" fill="none" stroke="#f59e0b" stroke-width="2.2"/>
+          <path d="M10 10H7a3 3 0 0 0 3 4M22 10h3a3 3 0 0 1-3 4M16 20v4M12 24h8" stroke="#fbbf24" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>
+      `),
+      beli: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="#0b1f14"/>
+          <text x="16" y="23" text-anchor="middle" font-family="system-ui,sans-serif" font-size="21" font-weight="900" fill="#4ade80">$</text>
+        </svg>
+      `),
+      bounty: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="#220f16"/>
+          <circle cx="16" cy="16" r="9" fill="none" stroke="#fb7185" stroke-width="2"/>
+          <circle cx="16" cy="16" r="5" fill="none" stroke="#f43f5e" stroke-width="2"/>
+          <circle cx="16" cy="16" r="2" fill="#fda4af"/>
+        </svg>
+      `),
+      fragments: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="#1b122b"/>
+          <text x="16" y="23" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="22" font-weight="900" fill="#c084fc">f</text>
+        </svg>
+      `),
+      mythical: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <defs>
+            <linearGradient id="mf" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#34d399"/>
+              <stop offset="55%" stop-color="#059669"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8" fill="#0d1f1c"/>
+          <path d="M16 5c2 2 5 2 6 0-1 3-3 4-6 5-3-1-5-2-6-5 1 2 4 2 6 0z" fill="#fbbf24"/>
+          <rect x="8" y="10" width="16" height="16" rx="5" fill="url(#mf)"/>
+          <path d="M12 18c2-3 6-3 8 0M13 22h6" stroke="#fef08a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        </svg>
+      `),
+      legendary: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <defs>
+            <linearGradient id="lf" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fde047"/>
+              <stop offset="100%" stop-color="#ea580c"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8" fill="#221909"/>
+          <circle cx="16" cy="7.5" r="2.2" fill="none" stroke="#fde047" stroke-width="1.8"/>
+          <rect x="8" y="11" width="16" height="15" rx="4" fill="url(#lf)"/>
+          <circle cx="13" cy="17.5" r="1.4" fill="#fff"/>
+          <circle cx="19" cy="17.5" r="1.4" fill="#fff"/>
+          <path d="M12 22h8" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      `),
+      godhuman: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <defs>
+            <linearGradient id="gh" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#60a5fa"/>
+              <stop offset="60%" stop-color="#1d4ed8"/>
+              <stop offset="100%" stop-color="#facc15"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8" fill="#0e172a"/>
+          <circle cx="16" cy="16" r="10.5" fill="url(#gh)" opacity="0.9"/>
+          <path d="M11 19v-5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v4a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-3z" fill="#f8fafc"/>
+          <path d="M14 12v4M17 12v4M20 13v3" stroke="#1e3a8a" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+      `),
+      cdk: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="#230b15"/>
+          <path d="M7 24L24 7" stroke="#f43f5e" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M25 24L8 7" stroke="#a855f7" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M9 19l4 4M23 19l-4 4" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="16" cy="16" r="2.2" fill="#fff"/>
+        </svg>
+      `),
+      soulGuitar: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="#102010"/>
+          <path d="M19 7l6 6-2 2-6-6 2-2z" fill="#a3e635"/>
+          <path d="M18 11l-7 7" stroke="#bef264" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="11.5" cy="20.5" r="5" fill="#e2e8f0" stroke="#84cc16" stroke-width="1.8"/>
+          <circle cx="10" cy="20" r="1.1" fill="#0f172a"/>
+          <circle cx="13" cy="20" r="1.1" fill="#0f172a"/>
+        </svg>
+      `),
+      mirrorFractal: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <defs>
+            <linearGradient id="mir" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#e0f2fe"/>
+              <stop offset="50%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#6366f1"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8" fill="#0c172a"/>
+          <polygon points="16,5 25,13 20,27 10,25 7,14" fill="url(#mir)"/>
+          <path d="M16 5l-2 11 6 11M7 14l7 2 11-3" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.2" fill="none"/>
+        </svg>
+      `),
+      valkyrieHelm: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="#21180b"/>
+          <path d="M10 19a6 6 0 0 1 12 0v5H10v-5z" fill="#f59e0b"/>
+          <path d="M10 16L4 10l3 8-3 1 6 2M22 16l6-6-3 8 3 1-6 2" fill="#fef3c7"/>
+          <path d="M14 18h4v4h-4z" fill="#1e293b"/>
+        </svg>
+      `),
+      pullLever: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="#091d24"/>
+          <rect x="8" y="21" width="16" height="5" rx="2.5" fill="#164e63" stroke="#22d3ee" stroke-width="1.4"/>
+          <path d="M16 21l6-11" stroke="#67e8f9" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="22.5" cy="9.5" r="3" fill="#22d3ee"/>
+        </svg>
+      `),
+      raceV3: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <rect width="32" height="32" rx="8" fill="#0e1a2e"/>
+          <path d="M17 5L9 17h6l-1 10 9-13h-6l0-9z" fill="#60a5fa"/>
+        </svg>
+      `),
+      raceV4: svgUri(`
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+          <defs>
+            <linearGradient id="v4g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#a855f7"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="8" fill="#19102c"/>
+          <path d="M16 4l3 9 9 3-9 3-3 9-3-9-9-3 9-3 3-9z" fill="url(#v4g)"/>
+          <circle cx="16" cy="16" r="2.2" fill="#fff"/>
+        </svg>
+      `)
+    };
+
+    const AVATAR_FALLBACK = svgUri(`
       <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
         <rect width="48" height="48" rx="10" fill="#1e2436"/>
         <circle cx="24" cy="19" r="8" fill="#64748b"/>
@@ -629,9 +1033,14 @@
       </svg>
     `);
 
-    document.getElementById("bfBrandIcon").src = BF_FRUIT_ICON;
+    document.getElementById("bfBrandIcon").src = ICONS.brand;
+    document.querySelectorAll("img[data-icon]").forEach(img => {
+      const key = img.getAttribute("data-icon");
+      if (ICONS[key]) img.src = ICONS[key];
+    });
 
     let accounts = [];
+    let lastEnriched = [];
     let currentFilter = "all";
     let hideUsername = false;
     const avatarCache = {};
@@ -760,11 +1169,12 @@
       return `${Math.floor(diff / 3600)}h trước`;
     };
 
-    const renderBool = (flag) =>
-      flag ? `<span class="yes-pill">Đã có</span>` : `<span class="no-txt">Chưa</span>`;
-
-    const renderLever = (flag) =>
-      flag ? `<span class="lever-pill">Đã gạt</span>` : `<span class="no-txt">Chưa gạt</span>`;
+    const renderIconPill = (flag, yesClass, iconKey, yesText = "Đã có", noText = "Chưa") => {
+      if (!flag) {
+        return `<span class="status-pill pill-no">${esc(noText)}</span>`;
+      }
+      return `<span class="status-pill ${yesClass}"><img src="${ICONS[iconKey]}" alt="" />${esc(yesText)}</span>`;
+    };
 
     const renderRaceDropdown = (userId, tierKey, tierLabel, races) => {
       const hasAny = races.length > 0;
@@ -896,6 +1306,51 @@
       }
     }
 
+    function exportCsv() {
+      if (!lastEnriched.length) {
+        alert("Chưa có dữ liệu tài khoản để xuất.");
+        return;
+      }
+      const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const headers = [
+        "UserId", "Username", "Status", "Level", "Beli", "Fragments", "Bounty",
+        "Race", "Devil Fruit", "Pull Lever", "Race V3", "Race V4",
+        "Godhuman", "CDK", "Soul Guitar", "Mirror Fractal", "Valkyrie Helm",
+        "Fruits", "Note"
+      ];
+      const rows = lastEnriched.map(a => [
+        a.userId,
+        a.displayUsername,
+        a.isOnline ? "Online" : "Offline",
+        a.level,
+        a.beli,
+        a.fragments,
+        a.bounty,
+        a.currentRace,
+        a.devilFruit,
+        a.hasPullLever ? "Yes" : "No",
+        a.v3Races.join("; "),
+        a.v4Races.join("; "),
+        a.hasGodhuman ? "Yes" : "No",
+        a.hasCdk ? "Yes" : "No",
+        a.hasSoulGuitar ? "Yes" : "No",
+        a.hasMirrorFractal ? "Yes" : "No",
+        a.hasValkyrieHelm ? "Yes" : "No",
+        a.fruitList.join("; "),
+        a.note
+      ]);
+      const csv = "\uFEFF" + [headers, ...rows].map(r => r.map(csvCell).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `trackstat_fleet_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
     function render() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const now = Math.floor(Date.now() / 1000);
@@ -909,6 +1364,10 @@
       let totalMythic = 0;
       let totalLegendary = 0;
       let godhumanCount = 0;
+      let cdkCount = 0;
+      let soulGuitarCount = 0;
+      let mirrorCount = 0;
+      let valkyrieCount = 0;
       let leverCount = 0;
       let v3AccCount = 0;
       let totalV3Races = 0;
@@ -945,9 +1404,10 @@
           : countByRarity(fruitList, LEGENDARY_LIST);
 
         const hasGodhuman = isUnlocked(pick(raw, ["godhuman", "Godhuman", "hasGodhuman"], false));
-        const hasSoulGuitar = isUnlocked(pick(raw, ["soulGuitar", "skullGuitar", "SoulGuitar", "soul_guitar"], false));
-        const hasMirrorFractal = isUnlocked(pick(raw, ["mirrorFractal", "MirrorFractal", "mirror_fractal", "manhGuong"], false));
-        const hasValkyrieHelm = isUnlocked(pick(raw, ["valkyrieHelm", "ValkyrieHelm", "valkyrie_helm", "muValkyrie"], false));
+        const hasCdk = isUnlocked(pick(raw, ["cdk", "CDK", "cursedDualKatana", "CursedDualKatana", "hasCdk"], false));
+        const hasSoulGuitar = isUnlocked(pick(raw, ["soulGuitar", "skullGuitar", "SoulGuitar", "soul_guitar", "sg"], false));
+        const hasMirrorFractal = isUnlocked(pick(raw, ["mirrorFractal", "MirrorFractal", "mirror_fractal", "manhGuong", "mf"], false));
+        const hasValkyrieHelm = isUnlocked(pick(raw, ["valkyrieHelm", "ValkyrieHelm", "valkyrie_helm", "muValkyrie", "vh"], false));
 
         const v4Races = normalizeRaceList(toList(pick(raw, ["raceV4", "v4Races", "racesV4", "unlockedV4"], [])));
         const v3Races = normalizeRaceList([
@@ -967,7 +1427,7 @@
           missingAvatarIds.push(userId);
         }
         const avatarSrc = customAvatar || avatarCache[userId] || AVATAR_FALLBACK;
-        const fruitIconSrc = String(pick(raw, ["fruitIcon", "devilFruitIcon", "icon"], BF_FRUIT_ICON));
+        const fruitIconSrc = String(pick(raw, ["fruitIcon", "devilFruitIcon", "icon"], ICONS.brand));
         const invDebug = String(pick(raw, ["invDebug"], "") || "");
 
         if (isOnline) onlineCount++;
@@ -979,6 +1439,10 @@
         totalMythic += mythicCount;
         totalLegendary += legendaryCount;
         if (hasGodhuman) godhumanCount++;
+        if (hasCdk) cdkCount++;
+        if (hasSoulGuitar) soulGuitarCount++;
+        if (hasMirrorFractal) mirrorCount++;
+        if (hasValkyrieHelm) valkyrieCount++;
         if (hasPullLever) leverCount++;
         if (v3Races.length > 0) {
           v3AccCount++;
@@ -1006,6 +1470,7 @@
           v4Races,
           hasPullLever,
           hasGodhuman,
+          hasCdk,
           hasSoulGuitar,
           hasMirrorFractal,
           hasValkyrieHelm,
@@ -1017,6 +1482,8 @@
         };
       });
 
+      lastEnriched = enriched;
+
       document.getElementById("mOnline").textContent = `${onlineCount}/${accounts.length}`;
       document.getElementById("mAvgLv").textContent = accounts.length ? Math.round(totalLv / accounts.length) : 0;
       document.getElementById("mMaxLv").textContent = fmtNum(maxLv);
@@ -1026,6 +1493,10 @@
       document.getElementById("mMythic").textContent = fmtNum(totalMythic);
       document.getElementById("mLegendary").textContent = fmtNum(totalLegendary);
       document.getElementById("mGodhuman").textContent = fmtNum(godhumanCount);
+      document.getElementById("mCdk").textContent = fmtNum(cdkCount);
+      document.getElementById("mSoulGuitar").textContent = fmtNum(soulGuitarCount);
+      document.getElementById("mMirror").textContent = fmtNum(mirrorCount);
+      document.getElementById("mValkyrie").textContent = fmtNum(valkyrieCount);
       document.getElementById("mLever").textContent = fmtNum(leverCount);
       document.getElementById("mV3").textContent = fmtNum(totalV3Races);
       document.getElementById("mV3Sub").textContent = `${fmtNum(v3AccCount)} acc đã mở V3`;
@@ -1045,9 +1516,10 @@
           ...a.v3Races, ...a.v4Races, ...a.fruitList,
           a.hasPullLever ? "gạt cần pull lever" : "",
           a.hasGodhuman ? "godhuman" : "",
-          a.hasSoulGuitar ? "soul guitar skull guitar" : "",
-          a.hasMirrorFractal ? "mirror fractal mảnh gương" : "",
-          a.hasValkyrieHelm ? "valkyrie helm mũ valkyrie" : ""
+          a.hasCdk ? "cdk cursed dual katana" : "",
+          a.hasSoulGuitar ? "sg soul guitar skull guitar" : "",
+          a.hasMirrorFractal ? "mf mirror fractal mảnh gương" : "",
+          a.hasValkyrieHelm ? "vh valkyrie helm mũ valkyrie" : ""
         ].join(" ").toLowerCase();
         return blob.includes(q);
       });
@@ -1059,11 +1531,11 @@
             <div class="acc-cell">
               <div class="avatar-wrap">
                 <img class="avatar-img" src="${esc(a.avatarSrc)}" alt="avatar" onerror="this.src='${AVATAR_FALLBACK}'" />
-                <img class="fruit-badge-icon" src="${esc(a.fruitIconSrc)}" alt="bf" onerror="this.src='${BF_FRUIT_ICON}'" />
+                <img class="fruit-badge-icon" src="${esc(a.fruitIconSrc)}" alt="bf" onerror="this.src='${ICONS.brand}'" />
               </div>
               <div>
                 <strong>${esc(a.displayUsername)}</strong><br>
-                <span style="color:#9ca3af;font-size:11px">ID: ${esc(a.userId)}</span>
+                <span style="color:#94a3b8;font-size:11px">ID: ${esc(a.userId)}</span>
               </div>
             </div>
           </td>
@@ -1071,19 +1543,20 @@
           <td><strong>${fmtNum(a.level)}</strong></td>
           <td>
             <div class="stat-group">
-              <div class="stat-item"><span class="stat-k">Frags</span><span class="stat-v">${fmtNum(a.fragments)}</span></div>
-              <div class="stat-item"><span class="stat-k">Beli</span><span class="stat-v">${fmtNum(a.beli)}</span></div>
+              <div class="stat-item"><span class="stat-k" style="color:#c084fc">ƒ Frags</span><span class="stat-v">${fmtNum(a.fragments)}</span></div>
+              <div class="stat-item"><span class="stat-k" style="color:#4ade80">$ Beli</span><span class="stat-v">${fmtNum(a.beli)}</span></div>
               <div class="stat-item"><span class="stat-k">Race</span><span class="stat-v">${esc(a.currentRace)}</span></div>
             </div>
           </td>
           <td style="white-space:nowrap"><strong>${esc(a.devilFruit)}</strong></td>
-          <td>${renderLever(a.hasPullLever)}</td>
+          <td>${renderIconPill(a.hasPullLever, "pill-lever", "pullLever", "Đã gạt", "Chưa gạt")}</td>
           <td>${renderRaceDropdown(a.userId, "raceV3", "V3", a.v3Races)}</td>
           <td>${renderRaceDropdown(a.userId, "raceV4", "V4", a.v4Races)}</td>
-          <td>${renderBool(a.hasGodhuman)}</td>
-          <td>${renderBool(a.hasSoulGuitar)}</td>
-          <td>${renderBool(a.hasMirrorFractal)}</td>
-          <td>${renderBool(a.hasValkyrieHelm)}</td>
+          <td>${renderIconPill(a.hasGodhuman, "pill-yes", "godhuman")}</td>
+          <td>${renderIconPill(a.hasCdk, "pill-cdk", "cdk")}</td>
+          <td>${renderIconPill(a.hasSoulGuitar, "pill-sg", "soulGuitar")}</td>
+          <td>${renderIconPill(a.hasMirrorFractal, "pill-mf", "mirrorFractal")}</td>
+          <td>${renderIconPill(a.hasValkyrieHelm, "pill-vh", "valkyrieHelm")}</td>
           <td>${renderFruitDropdown(a.fruitList, a.invDebug)}</td>
           <td>
             <div class="note-box">
@@ -1156,6 +1629,8 @@
     document.getElementById("manualRefreshBtn").addEventListener("click", () => {
       fetchData();
     });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
 
     fetchData();
     setInterval(fetchData, 15000);
