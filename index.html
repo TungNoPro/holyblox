@@ -517,6 +517,179 @@
 
     tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
     tbody tr.row-stuck { background: rgba(245, 158, 11, 0.045); }
+    tbody tr.row-pinned { background: rgba(245, 158, 11, 0.075); }
+    tbody tr.row-pinned td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
+    tbody tr.row-pinned:hover { background: rgba(245, 158, 11, 0.11); }
+
+    .pin-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #141926;
+      color: #64748b;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+      padding: 0;
+    }
+
+    .pin-btn:hover {
+      border-color: #f59e0b;
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .pin-btn.pinned {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fde047;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.22);
+    }
+
+    .btn.pin-filter.active {
+      background: #d97706;
+      border-color: #f59e0b;
+      color: #ffffff;
+    }
+
+    .accounts-head-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .col-dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+    .col-settings-btn {
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: #cbd5e1;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .col-settings-btn:hover {
+      border-color: #4b5563;
+      color: #ffffff;
+    }
+
+    .col-settings-btn.has-hidden {
+      border-color: rgba(59, 130, 246, 0.6);
+      background: rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+    }
+
+    .col-dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      width: 340px;
+      max-width: calc(100vw - 28px);
+      background: #121622;
+      border: 1px solid #2d354c;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+      z-index: 60;
+      display: none;
+    }
+
+    .col-dropdown.open .col-dropdown-menu {
+      display: block;
+    }
+
+    .col-menu-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .col-menu-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #f3f4f6;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .col-presets {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .col-preset-btn {
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: #93c5fd;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .col-preset-btn:hover {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .col-checks-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      max-height: 310px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .col-check-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+      user-select: none;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .col-check-item:hover {
+      border-color: #3b4f78;
+      background: #1b2131;
+    }
+
+    .col-check-item input {
+      accent-color: #3b82f6;
+      cursor: pointer;
+      margin: 0;
+    }
 
     th {
       color: var(--muted);
@@ -820,6 +993,7 @@
       .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
+  <style id="colVisibilityStyle"></style>
 </head>
 <body>
   <div class="particles" id="particles"></div>
@@ -987,12 +1161,31 @@
 
     <div class="accounts-head-row">
       <h2 class="accounts-heading">Accounts</h2>
-      <div class="filter-count" id="filterCount">Đang hiện 0 / 0 tài khoản</div>
+      <div class="accounts-head-right">
+        <div class="filter-count" id="filterCount">Đang hiện 0 / 0 tài khoản</div>
+        <div class="col-dropdown" id="colDropdown">
+          <button class="col-settings-btn" id="colSettingsBtn" type="button" title="Bật/tắt hiển thị từng cột stat trong bảng Account">
+            ⚙ Hiển thị stat (<span id="colVisCount">23/23</span>) ▾
+          </button>
+          <div class="col-dropdown-menu" id="colDropdownMenu">
+            <div class="col-menu-head">
+              <span class="col-menu-title">Ẩn / Hiện Stat</span>
+              <div class="col-presets">
+                <button class="col-preset-btn" type="button" id="colShowAllBtn">Hiện hết</button>
+                <button class="col-preset-btn" type="button" id="colCompactBtn">Gọn</button>
+                <button class="col-preset-btn" type="button" id="colHideStatsBtn">Ẩn hết</button>
+              </div>
+            </div>
+            <div class="col-checks-grid" id="colChecksGrid"></div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="toolbar">
       <input type="text" id="searchInput" placeholder="Tìm tên acc, ID, tag, sea, tộc, vũ khí, fruit, material, gamepass, note..." />
       <button class="btn active" data-filter="all">All</button>
+      <button class="btn pin-filter" data-filter="pinned" id="pinnedFilterBtn">📌 Ghim (0)</button>
       <button class="btn" data-filter="on">On</button>
       <button class="btn stuck-filter" data-filter="stuck">⚠ Stuck</button>
       <button class="btn" data-filter="off">Off</button>
@@ -1083,30 +1276,30 @@
         <thead>
           <tr>
             <th>Account &amp; Tag</th>
-            <th>Status</th>
-            <th class="sortable" id="thLevelSort" title="Bấm để đảo thứ tự sắp xếp Level">Level <span id="lvSortArrow">↕</span></th>
-            <th>
+            <th data-col="status">Status</th>
+            <th data-col="level" class="sortable" id="thLevelSort" title="Bấm để đảo thứ tự sắp xếp Level">Level <span id="lvSortArrow">↕</span></th>
+            <th data-col="details">
               <div>Details</div>
-              <div class="sub-th"><span>Frags</span><span>Beli</span><span>Race</span></div>
+              <div class="sub-th"><span data-substat="frags">Frags</span><span data-substat="beli">Beli</span><span data-substat="race">Race</span></div>
             </th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="mythical" alt="" />Devil Fruit</span></th>
-            <th>Loadout &amp; Mastery</th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="pullLever" alt="" />Gạt cần</span></th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="raceV3" alt="" />Tộc V3</span></th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="raceV4" alt="" />Tộc V4</span></th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="godhuman" alt="" />Godhuman</span></th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="sanguine" alt="" />Sanguine</span></th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="cdk" alt="" />CDK</span></th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="soulGuitar" alt="" />Soul Guitar</span></th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="mirrorFractal" alt="" />Mảnh gương</span></th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="valkyrieHelm" alt="" />Mũ Valkyrie</span></th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="sharkAnchor" alt="" />Vũ khí hiếm</span></th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="legendary" alt="" />Fruits</span></th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="scroll" alt="" />Materials &amp; Scrolls</span></th>
-            <th><span class="th-with-icon"><img class="th-icon" data-icon="gamepass" alt="" />GP / Perm</span></th>
-            <th>Note</th>
-            <th>Last seen</th>
-            <th>Thao tác</th>
+            <th data-col="devilFruit"><span class="th-with-icon"><img class="th-icon" data-icon="mythical" alt="" />Devil Fruit</span></th>
+            <th data-col="loadout">Loadout &amp; Mastery</th>
+            <th data-col="pullLever"><span class="th-with-icon"><img class="th-icon" data-icon="pullLever" alt="" />Gạt cần</span></th>
+            <th data-col="raceV3"><span class="th-with-icon"><img class="th-icon" data-icon="raceV3" alt="" />Tộc V3</span></th>
+            <th data-col="raceV4"><span class="th-with-icon"><img class="th-icon" data-icon="raceV4" alt="" />Tộc V4</span></th>
+            <th data-col="godhuman"><span class="th-with-icon"><img class="th-icon" data-icon="godhuman" alt="" />Godhuman</span></th>
+            <th data-col="sanguine"><span class="th-with-icon"><img class="th-icon" data-icon="sanguine" alt="" />Sanguine</span></th>
+            <th data-col="cdk"><span class="th-with-icon"><img class="th-icon" data-icon="cdk" alt="" />CDK</span></th>
+            <th data-col="soulGuitar"><span class="th-with-icon"><img class="th-icon" data-icon="soulGuitar" alt="" />Soul Guitar</span></th>
+            <th data-col="mirrorFractal"><span class="th-with-icon"><img class="th-icon" data-icon="mirrorFractal" alt="" />Mảnh gương</span></th>
+            <th data-col="valkyrieHelm"><span class="th-with-icon"><img class="th-icon" data-icon="valkyrieHelm" alt="" />Mũ Valkyrie</span></th>
+            <th data-col="extraWeapons"><span class="th-with-icon"><img class="th-icon" data-icon="sharkAnchor" alt="" />Vũ khí hiếm</span></th>
+            <th data-col="fruits"><span class="th-with-icon"><img class="th-icon" data-icon="legendary" alt="" />Fruits</span></th>
+            <th data-col="matScrolls"><span class="th-with-icon"><img class="th-icon" data-icon="scroll" alt="" />Materials &amp; Scrolls</span></th>
+            <th data-col="gpPerm"><span class="th-with-icon"><img class="th-icon" data-icon="gamepass" alt="" />GP / Perm</span></th>
+            <th data-col="note">Note</th>
+            <th data-col="lastSeen">Last seen</th>
+            <th data-col="actions">Thao tác</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -1246,6 +1439,103 @@
       btn.textContent = discordCfg.offlineAlert ? "🔔 Discord: ON" : "🔔 Discord Alert";
     }
     updateDiscordButtonState();
+
+    // Cấu hình ẩn/hiện từng cột stat trong phần Account (lưu trên trình duyệt)
+    const STAT_COLUMNS = [
+      { key: "status", label: "Status", kind: "col", compact: true },
+      { key: "level", label: "Level", kind: "col", compact: true },
+      { key: "frags", label: "Fragments", kind: "substat", compact: true },
+      { key: "beli", label: "Beli", kind: "substat", compact: true },
+      { key: "race", label: "Race / Tier", kind: "substat", compact: true },
+      { key: "devilFruit", label: "Devil Fruit", kind: "col", compact: true },
+      { key: "loadout", label: "Loadout & Mastery", kind: "col", compact: false },
+      { key: "pullLever", label: "Gạt cần V4", kind: "col", compact: true },
+      { key: "raceV3", label: "Tộc V3", kind: "col", compact: true },
+      { key: "raceV4", label: "Tộc V4", kind: "col", compact: true },
+      { key: "godhuman", label: "Godhuman", kind: "col", compact: true },
+      { key: "sanguine", label: "Sanguine Art", kind: "col", compact: false },
+      { key: "cdk", label: "CDK", kind: "col", compact: true },
+      { key: "soulGuitar", label: "Soul Guitar", kind: "col", compact: true },
+      { key: "mirrorFractal", label: "Mảnh gương", kind: "col", compact: false },
+      { key: "valkyrieHelm", label: "Mũ Valkyrie", kind: "col", compact: false },
+      { key: "extraWeapons", label: "Vũ khí hiếm", kind: "col", compact: false },
+      { key: "fruits", label: "Fruits", kind: "col", compact: true },
+      { key: "matScrolls", label: "Materials & Scrolls", kind: "col", compact: false },
+      { key: "gpPerm", label: "GP / Perm", kind: "col", compact: false },
+      { key: "note", label: "Note", kind: "col", compact: true },
+      { key: "lastSeen", label: "Last seen", kind: "col", compact: true },
+      { key: "actions", label: "Thao tác", kind: "col", compact: true }
+    ];
+
+    const colVisKey = "trackstat_col_vis_v1";
+    const colVisibility = {};
+    STAT_COLUMNS.forEach(c => { colVisibility[c.key] = true; });
+    try {
+      const savedVis = JSON.parse(localStorage.getItem(colVisKey) || "null");
+      if (savedVis && typeof savedVis === "object") {
+        STAT_COLUMNS.forEach(c => {
+          if (typeof savedVis[c.key] === "boolean") colVisibility[c.key] = savedVis[c.key];
+        });
+      }
+    } catch (e) {}
+
+    function saveColVisibility() {
+      try { localStorage.setItem(colVisKey, JSON.stringify(colVisibility)); } catch (e) {}
+    }
+
+    function getVisibleTableColumnCount() {
+      let count = 1; // Cột Account & Tag luôn hiển thị
+      const detailsVisible = Boolean(colVisibility.frags || colVisibility.beli || colVisibility.race);
+      if (detailsVisible) count++;
+      STAT_COLUMNS.forEach(c => {
+        if (c.kind === "col" && colVisibility[c.key]) count++;
+      });
+      return count;
+    }
+
+    function applyColumnVisibility() {
+      const rules = [];
+      let visibleStats = 0;
+      STAT_COLUMNS.forEach(c => {
+        if (colVisibility[c.key]) {
+          visibleStats++;
+        } else if (c.kind === "col") {
+          rules.push(`table [data-col="${c.key}"] { display: none !important; }`);
+        } else if (c.kind === "substat") {
+          rules.push(`table [data-substat="${c.key}"] { display: none !important; }`);
+        }
+      });
+
+      if (!colVisibility.frags && !colVisibility.beli && !colVisibility.race) {
+        rules.push(`table [data-col="details"] { display: none !important; }`);
+      }
+
+      const styleEl = document.getElementById("colVisibilityStyle");
+      if (styleEl) styleEl.textContent = rules.join("\n");
+
+      const cntEl = document.getElementById("colVisCount");
+      if (cntEl) cntEl.textContent = `${visibleStats}/${STAT_COLUMNS.length}`;
+
+      const btn = document.getElementById("colSettingsBtn");
+      if (btn) btn.classList.toggle("has-hidden", visibleStats < STAT_COLUMNS.length);
+
+      const emptyCell = document.querySelector("#tbody .empty-row");
+      if (emptyCell) emptyCell.setAttribute("colspan", String(getVisibleTableColumnCount()));
+    }
+
+    function renderColumnChecks() {
+      const grid = document.getElementById("colChecksGrid");
+      if (!grid) return;
+      grid.innerHTML = STAT_COLUMNS.map(c => `
+        <label class="col-check-item">
+          <input type="checkbox" data-col-key="${c.key}" ${colVisibility[c.key] ? "checked" : ""} />
+          <span>${esc(c.label)}</span>
+        </label>
+      `).join("");
+    }
+
+    renderColumnChecks();
+    applyColumnVisibility();
 
     (function createParticles() {
       const wrap = document.getElementById("particles");
@@ -1610,6 +1900,30 @@
       }
     }
 
+    async function togglePinAccount(fbKey, shouldPin) {
+      if (!fbKey || fbKey === "?") return;
+      // Cập nhật giao diện ngay lập tức để cảm giác mượt
+      accounts = accounts.map(acc => {
+        const k = String(acc._fbKey || acc.userId || acc.UserId || acc.id);
+        if (k === String(fbKey)) {
+          return { ...acc, pinned: Boolean(shouldPin), pinnedAt: shouldPin ? Date.now() : null };
+        }
+        return acc;
+      });
+      render();
+      try {
+        const res = await fetch(`${FIREBASE_URL}/accounts/${encodeURIComponent(fbKey)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pinned: Boolean(shouldPin), pinnedAt: shouldPin ? Date.now() : null })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+      } catch (e) {
+        alert("Không lưu được trạng thái Ghim lên Firebase.");
+        await fetchData();
+      }
+    }
+
     async function editNote(fbKey, currentNote) {
       if (!fbKey || fbKey === "?") return;
       const updated = prompt(`Sửa note cho tài khoản ID ${fbKey}:`, currentNote || "");
@@ -1711,7 +2025,7 @@
       }
       const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const headers = [
-        "UserId", "Username", "Tag", "Status", "StuckMin", "Sea", "Level",
+        "UserId", "Username", "Pinned", "Tag", "Status", "StuckMin", "Sea", "Level",
         "Beli", "Fragments", "Bounty", "Race", "Race Tier", "V4 Gear",
         "Devil Fruit", "Fruit Mastery", "Melee", "Melee Mastery",
         "Sword", "Sword Mastery", "Gun", "Gun Mastery",
@@ -1722,7 +2036,7 @@
         "Fruits", "Materials", "Scrolls", "Gamepasses", "Perm Fruits", "Note"
       ];
       const rows = lastFiltered.map(a => [
-        a.userId, a.displayUsername, a.tag,
+        a.userId, a.displayUsername, a.isPinned ? "Yes" : "No", a.tag,
         a.isStuck ? "Stuck" : (a.isOnline ? "Online" : "Offline"),
         a.isStuck ? a.stuckMinutes : 0,
         a.sea > 0 ? `Sea ${a.sea}` : "-",
@@ -1790,6 +2104,7 @@
       const now = Math.floor(Date.now() / 1000);
 
       let onlineCount = 0;
+      let pinnedCount = 0;
       let stuckCount = 0;
       let sea1Count = 0, sea2Count = 0, sea3Count = 0;
       let totalLv = 0, maxLv = 0;
@@ -1821,6 +2136,8 @@
         const bounty = Number(pick(raw, ["bounty", "Bounty"], 0) || 0);
         const fragments = Number(pick(raw, ["fragments", "Fragments", "frag"], 0) || 0);
         const tag = String(pick(raw, ["tag", "Tag"], "") || "").trim();
+        const isPinned = isUnlocked(pick(raw, ["pinned", "Pinned", "isPinned"], false));
+        const pinnedAt = Number(pick(raw, ["pinnedAt"], 0) || 0);
 
         const sig = `${level}|${beli}|${fragments}|${bounty}`;
         const prevProg = localProgressMap[fbKey];
@@ -1926,6 +2243,7 @@
         const invDebug = String(pick(raw, ["invDebug"], "") || "");
 
         if (isOnline) onlineCount++;
+        if (isPinned) pinnedCount++;
         if (isStuck) stuckCount++;
         if (sea === 1) sea1Count++;
         else if (sea === 2) sea2Count++;
@@ -1957,7 +2275,7 @@
           ...raw, fbKey, userId, rawUsername,
           displayUsername: formatUsernameDisplay(rawUsername, hideUsername),
           note: String(pick(raw, ["note", "Note", "orderNote"], "") || ""),
-          tag, isOnline, isStuck, stuckMinutes, sea,
+          tag, isPinned, pinnedAt, isOnline, isStuck, stuckMinutes, sea,
           level, beli, bounty, fragments,
           currentRace, raceTier, v4Gear,
           devilFruit, fruitMastery,
@@ -1980,6 +2298,8 @@
       }
 
       document.getElementById("mOnline").textContent = `${onlineCount}/${accounts.length}`;
+      const pinFilterBtn = document.getElementById("pinnedFilterBtn");
+      if (pinFilterBtn) pinFilterBtn.textContent = `📌 Ghim (${pinnedCount})`;
       document.getElementById("seaSummary").innerHTML = `
         <span class="sea-pill sea-1">Sea 1: ${sea1Count}</span>
         <span class="sea-pill sea-2">Sea 2: ${sea2Count}</span>
@@ -2013,6 +2333,7 @@
       if (missingAvatarIds.length) fetchMissingAvatars(missingAvatarIds);
 
       const filtered = enriched.filter(a => {
+        if (currentFilter === "pinned" && !a.isPinned) return false;
         if (currentFilter === "on" && !a.isOnline) return false;
         if (currentFilter === "off" && a.isOnline) return false;
         if (currentFilter === "stuck" && !a.isStuck) return false;
@@ -2069,6 +2390,7 @@
           a.v4Gear >= 5 ? "full gear" : "",
           a.devilFruit, a.equippedMelee, a.equippedSword, a.equippedGun,
           ...a.v3Races, ...a.v4Races, ...a.fruitList, ...a.materialList, ...a.scrollList, ...a.gamepassList, ...a.permFruitList,
+          a.isPinned ? "ghim pin pinned" : "",
           a.isStuck ? "stuck kẹt farm" : "",
           a.hasPullLever ? "gạt cần pull lever" : "",
           a.hasGodhuman ? "godhuman" : "",
@@ -2088,6 +2410,8 @@
       });
 
       filtered.sort((a, b) => {
+        const pinDiff = Number(b.isPinned) - Number(a.isPinned);
+        if (pinDiff !== 0) return pinDiff;
         switch (currentSort) {
           case "level_desc": return (b.level - a.level) || (b.beli - a.beli);
           case "level_asc": return (a.level - b.level) || (a.beli - b.beli);
@@ -2111,7 +2435,7 @@
 
       const tbody = document.getElementById("tbody");
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="22" class="empty-row">Không có tài khoản nào khớp bộ lọc hiện tại.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${getVisibleTableColumnCount()}" class="empty-row">Không có tài khoản nào khớp bộ lọc hiện tại.</td></tr>`;
         return;
       }
 
@@ -2120,10 +2444,12 @@
           ? `<span class="badge stuck" title="Không tăng Level/Beli/Frags trong ${a.stuckMinutes} phút">⚠ Stuck ${a.stuckMinutes}p</span>`
           : `<span class="badge ${a.isOnline ? "on" : "off"}">${a.isOnline ? "Online" : "Offline"}</span>`;
 
+        const rowClasses = [a.isPinned ? "row-pinned" : "", a.isStuck ? "row-stuck" : ""].filter(Boolean).join(" ");
         return `
-        <tr class="${a.isStuck ? "row-stuck" : ""}">
+        <tr class="${rowClasses}">
           <td>
             <div class="acc-cell">
+              <button class="pin-btn ${a.isPinned ? "pinned" : ""}" type="button" title="${a.isPinned ? "Bỏ ghim tài khoản này" : "Ghim tài khoản này lên đầu danh sách"}" data-fbkey="${esc(a.fbKey)}" data-pinned="${a.isPinned ? "1" : "0"}">📌</button>
               <div class="avatar-wrap">
                 <img class="avatar-img" src="${esc(a.avatarSrc)}" alt="avatar" onerror="this.src='${AVATAR_FALLBACK}'" />
                 <img class="fruit-badge-icon" src="${esc(a.fruitIconSrc)}" alt="bf" onerror="this.src='${ICONS.brand}'" />
@@ -2140,41 +2466,41 @@
               </div>
             </div>
           </td>
-          <td>${statusHtml}</td>
-          <td><strong>${fmtNum(a.level)}</strong></td>
-          <td>
+          <td data-col="status">${statusHtml}</td>
+          <td data-col="level"><strong>${fmtNum(a.level)}</strong></td>
+          <td data-col="details">
             <div class="stat-group">
-              <div class="stat-item"><span class="stat-k" style="color:#c084fc">ƒ Frags</span><span class="stat-v" title="${fmtNum(a.fragments)}">${fmtNum(a.fragments)}</span></div>
-              <div class="stat-item"><span class="stat-k" style="color:#4ade80">$ Beli</span><span class="stat-v" title="${fmtNum(a.beli)}">${fmtCompact(a.beli)}</span></div>
-              <div class="stat-item"><span class="stat-k">Race</span><span class="stat-v">${renderRaceWithTier(a.currentRace, a.raceTier, a.v4Gear)}</span></div>
+              <div class="stat-item" data-substat="frags"><span class="stat-k" style="color:#c084fc">ƒ Frags</span><span class="stat-v" title="${fmtNum(a.fragments)}">${fmtNum(a.fragments)}</span></div>
+              <div class="stat-item" data-substat="beli"><span class="stat-k" style="color:#4ade80">$ Beli</span><span class="stat-v" title="${fmtNum(a.beli)}">${fmtCompact(a.beli)}</span></div>
+              <div class="stat-item" data-substat="race"><span class="stat-k">Race</span><span class="stat-v">${renderRaceWithTier(a.currentRace, a.raceTier, a.v4Gear)}</span></div>
             </div>
           </td>
-          <td class="df-cell">
+          <td data-col="devilFruit" class="df-cell">
             <div class="df-name">${esc(a.devilFruit)}</div>
             ${a.fruitMastery > 0 ? `<div class="mastery-sub">Mastery: ${fmtNum(a.fruitMastery)}</div>` : ""}
           </td>
-          <td>${renderLoadout(a)}</td>
-          <td>${renderIconPill(a.hasPullLever, "pill-lever", "pullLever", "Đã gạt", "Chưa gạt")}</td>
-          <td>${renderRaceDropdown(a.fbKey, "raceV3", "V3", a.v3Races)}</td>
-          <td>${renderRaceDropdown(a.fbKey, "raceV4", "V4", a.v4Races)}</td>
-          <td>${renderIconPill(a.hasGodhuman, "pill-yes", "godhuman")}</td>
-          <td>${renderIconPill(a.hasSanguine, "pill-sang", "sanguine")}</td>
-          <td>${renderIconPill(a.hasCdk, "pill-cdk", "cdk")}</td>
-          <td>${renderIconPill(a.hasSoulGuitar, "pill-sg", "soulGuitar")}</td>
-          <td>${renderIconPill(a.hasMirrorFractal, "pill-mf", "mirrorFractal")}</td>
-          <td>${renderIconPill(a.hasValkyrieHelm, "pill-vh", "valkyrieHelm")}</td>
-          <td>${renderExtraWeapons(a)}</td>
-          <td>${renderFruitDropdown(a.fruitList, a.invDebug)}</td>
-          <td>${renderMatScrollDropdown(a.materialList, a.scrollList, a.totalScrolls)}</td>
-          <td>${renderGpPermDropdown(a.gamepassList, a.permFruitList)}</td>
-          <td>
+          <td data-col="loadout">${renderLoadout(a)}</td>
+          <td data-col="pullLever">${renderIconPill(a.hasPullLever, "pill-lever", "pullLever", "Đã gạt", "Chưa gạt")}</td>
+          <td data-col="raceV3">${renderRaceDropdown(a.fbKey, "raceV3", "V3", a.v3Races)}</td>
+          <td data-col="raceV4">${renderRaceDropdown(a.fbKey, "raceV4", "V4", a.v4Races)}</td>
+          <td data-col="godhuman">${renderIconPill(a.hasGodhuman, "pill-yes", "godhuman")}</td>
+          <td data-col="sanguine">${renderIconPill(a.hasSanguine, "pill-sang", "sanguine")}</td>
+          <td data-col="cdk">${renderIconPill(a.hasCdk, "pill-cdk", "cdk")}</td>
+          <td data-col="soulGuitar">${renderIconPill(a.hasSoulGuitar, "pill-sg", "soulGuitar")}</td>
+          <td data-col="mirrorFractal">${renderIconPill(a.hasMirrorFractal, "pill-mf", "mirrorFractal")}</td>
+          <td data-col="valkyrieHelm">${renderIconPill(a.hasValkyrieHelm, "pill-vh", "valkyrieHelm")}</td>
+          <td data-col="extraWeapons">${renderExtraWeapons(a)}</td>
+          <td data-col="fruits">${renderFruitDropdown(a.fruitList, a.invDebug)}</td>
+          <td data-col="matScrolls">${renderMatScrollDropdown(a.materialList, a.scrollList, a.totalScrolls)}</td>
+          <td data-col="gpPerm">${renderGpPermDropdown(a.gamepassList, a.permFruitList)}</td>
+          <td data-col="note">
             <div class="note-box">
               <span class="note-text" title="${esc(a.note)}">${esc(a.note || "-")}</span>
               <button class="edit-btn" type="button" data-fbkey="${esc(a.fbKey)}" data-note="${esc(a.note)}">Sửa</button>
             </div>
           </td>
-          <td style="white-space:nowrap">${fmtAgo(a.lastSeenSec)}</td>
-          <td style="white-space:nowrap">
+          <td data-col="lastSeen" style="white-space:nowrap">${fmtAgo(a.lastSeenSec)}</td>
+          <td data-col="actions" style="white-space:nowrap">
             <div class="action-btns">
               <button class="reset-btn" type="button" title="Reset Tộc V3, V4 và Gạt cần" data-fbkey="${esc(a.fbKey)}" data-name="${esc(a.displayUsername)}" data-uid="${esc(a.userId)}">↺ V3/V4</button>
               <button class="del-btn" type="button" title="Xóa tài khoản này khỏi Firebase" data-fbkey="${esc(a.fbKey)}" data-name="${esc(a.displayUsername)}" data-uid="${esc(a.userId)}">🗑 Xóa</button>
@@ -2198,6 +2524,12 @@
     });
 
     document.getElementById("tbody").addEventListener("click", (e) => {
+      const pinBtn = e.target.closest(".pin-btn");
+      if (pinBtn) {
+        const currentlyPinned = pinBtn.dataset.pinned === "1";
+        togglePinAccount(pinBtn.dataset.fbkey, !currentlyPinned);
+        return;
+      }
       const noteBtn = e.target.closest(".edit-btn");
       if (noteBtn) { editNote(noteBtn.dataset.fbkey, noteBtn.dataset.note || ""); return; }
       const raceBtn = e.target.closest(".race-edit-btn");
@@ -2341,6 +2673,56 @@
 
     document.getElementById("manualRefreshBtn").addEventListener("click", () => fetchData());
     document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
+
+    // Sự kiện dropdown Ẩn / Hiện cột stat
+    const colDropdownEl = document.getElementById("colDropdown");
+    document.getElementById("colSettingsBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      colDropdownEl.classList.toggle("open");
+    });
+
+    document.getElementById("colDropdownMenu").addEventListener("click", (e) => {
+      e.stopPropagation();
+    });
+
+    document.addEventListener("click", () => {
+      colDropdownEl.classList.remove("open");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") colDropdownEl.classList.remove("open");
+    });
+
+    document.getElementById("colChecksGrid").addEventListener("change", (e) => {
+      const cb = e.target.closest("input[data-col-key]");
+      if (!cb) return;
+      colVisibility[cb.dataset.colKey] = Boolean(cb.checked);
+      saveColVisibility();
+      applyColumnVisibility();
+    });
+
+    document.getElementById("colShowAllBtn").addEventListener("click", () => {
+      STAT_COLUMNS.forEach(c => { colVisibility[c.key] = true; });
+      saveColVisibility();
+      renderColumnChecks();
+      applyColumnVisibility();
+    });
+
+    document.getElementById("colCompactBtn").addEventListener("click", () => {
+      STAT_COLUMNS.forEach(c => { colVisibility[c.key] = Boolean(c.compact); });
+      saveColVisibility();
+      renderColumnChecks();
+      applyColumnVisibility();
+    });
+
+    document.getElementById("colHideStatsBtn").addEventListener("click", () => {
+      STAT_COLUMNS.forEach(c => {
+        colVisibility[c.key] = (c.key === "status" || c.key === "actions");
+      });
+      saveColVisibility();
+      renderColumnChecks();
+      applyColumnVisibility();
+    });
 
     fetchData();
     setInterval(fetchData, 15000);
