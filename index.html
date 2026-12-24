@@ -1534,9 +1534,6 @@
       `).join("");
     }
 
-    renderColumnChecks();
-    applyColumnVisibility();
-
     (function createParticles() {
       const wrap = document.getElementById("particles");
       for (let i = 0; i < 24; i++) {
@@ -1552,12 +1549,14 @@
       }
     })();
 
-    const esc = (str) => String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     const pick = (obj, keys, fallback) => {
       for (const k of keys) {
@@ -2724,6 +2723,8 @@
       applyColumnVisibility();
     });
 
+    renderColumnChecks();
+    applyColumnVisibility();
     fetchData();
     setInterval(fetchData, 15000);
   </script>
